@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fruit Fiesta — 5x3 Cascading Arcade Slot</title>
+  <script src="/assets/winpari-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f29;
+      --panel: #13193b;
+      --panel-2: #1c2452;
+      --pink: #ec4899;
+      --lime: #84cc16;
+      --orange: #fb923c;
+      --cyan: #22d3ee;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(236, 72, 153, 0.28);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(circle at 50% 0%, #241142 0%, #0b0f29 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100%; overflow-x: hidden;
+    }
+    button, input { font-family: inherit; color: inherit; }
+
+    .hud {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px;
+      background: rgba(11, 15, 41, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo {
+      font-size: 18px; font-weight: 900; letter-spacing: 0.05em;
+      background: linear-gradient(90deg, #f472b6, #fb923c, #a3e635);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .rtp-badge {
+      font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 999px;
+      background: rgba(132, 204, 22, 0.16); color: #bef264; border: 1px solid rgba(132, 204, 22, 0.4);
+    }
+    .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .wallet-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 6px 4px 12px;
+    }
+    .wallet-val { font-weight: 900; color: var(--lime); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .reload-btn {
+      border: 0; border-radius: 999px; padding: 5px 10px; cursor: pointer;
+      background: rgba(34, 211, 238, 0.18); color: var(--cyan); font-size: 11px; font-weight: 800;
+    }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel);
+      display: grid; place-items: center; cursor: pointer;
+    }
+
+    .shell { max-width: 960px; margin: 0 auto; padding: 10px 12px 26px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Multiplier Fever Trail */
+    .trail-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 8px 12px;
+      flex-wrap: wrap;
+    }
+    .trail-pills { display: flex; gap: 6px; align-items: center; }
+    .m-pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 900;
+      background: rgba(255, 255, 255, 0.06); color: var(--muted); border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.2s ease;
+    }
+    .m-pill.active {
+      background: linear-gradient(135deg, var(--pink), var(--orange));
+      color: #fff; border-color: #fde047; box-shadow: 0 0 16px rgba(236, 72, 153, 0.55); transform: scale(1.08);
+    }
+    .fs-banner {
+      display: none; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 900;
+      background: linear-gradient(90deg, #84cc16, #22d3ee); color: #052e16;
+    }
+    .fs-banner.show { display: inline-block; }
+
+    /* Grid Stage */
+    .stage-wrap {
+      position: relative;
+      background: rgba(19, 25, 59, 0.85);
+      border: 2px solid rgba(236, 72, 153, 0.45);
+      border-radius: 18px; overflow: hidden;
+      aspect-ratio: 16 / 9.8; min-height: 250px; max-height: 410px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease;
+    }
+    canvas#fiestaCanvas { display: block; width: 100%; height: 100%; }
+
+    .win-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 9px 14px;
+    }
+    .win-txt { font-size: 13px; font-weight: 800; color: var(--muted); }
+    .win-txt.hit { color: #bef264; }
+    .win-num { font-size: 16px; font-weight: 900; color: var(--orange); font-variant-numeric: tabular-nums; }
+
+    /* Controls */
+    .deck {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .deck-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .stake-box {
+      display: flex; align-items: center; gap: 6px;
+      background: #0b0f29; border: 1px solid var(--border); border-radius: 10px; padding: 4px 6px;
+    }
+    .mod-btn {
+      border: 0; border-radius: 8px; background: var(--panel-2); padding: 7px 10px; font-size: 12px; font-weight: 900; cursor: pointer;
+    }
+    .stake-val { min-width: 112px; text-align: center; font-weight: 900; color: var(--cyan); font-size: 14px; }
+    .mods-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .buy-btn {
+      border: 0; border-radius: 9px; padding: 8px 11px; font-size: 11px; font-weight: 900; cursor: pointer;
+      background: linear-gradient(135deg, #ec4899, #a855f7); color: #fff;
+    }
+    .pill-btn {
+      border: 1px solid var(--border); background: #0b0f29; color: var(--muted);
+      border-radius: 9px; padding: 7px 10px; font-size: 11px; font-weight: 900; cursor: pointer;
+    }
+    .pill-btn.on { border-color: var(--lime); color: var(--lime); background: rgba(132, 204, 22, 0.16); }
+
+    .spin-btn {
+      width: 100%; border: 0; border-radius: 14px; padding: 14px; cursor: pointer;
+      background: linear-gradient(90deg, #84cc16, #22d3ee); color: #052e16;
+      font-size: 17px; font-weight: 900; letter-spacing: 0.08em;
+      box-shadow: 0 8px 26px rgba(132, 204, 22, 0.35);
+    }
+    .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .hist-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+    }
+    .hist-list { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; }
+    .hist-row {
+      display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px;
+      background: #0b0f29; font-size: 12px; cursor: pointer;
+    }
+
+    /* Fair Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60; background: rgba(6, 8, 22, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: min(560px, 100%); max-height: 88vh; overflow-y: auto;
+      background: #13193b; border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .mono {
+      width: 100%; background: #0b0f29; border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; outline: none;
+    }
+    .verify-btn {
+      border: 0; border-radius: 9px; padding: 9px 14px; font-weight: 900; cursor: pointer;
+      background: linear-gradient(135deg, #84cc16, #22d3ee); color: #052e16;
+    }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: #13193b; border: 1px solid var(--cyan); color: #fff; padding: 8px 16px;
+      border-radius: 999px; font-size: 12px; font-weight: 800; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="hud">
+    <div class="brand">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <img src="/assets/img_casino_fruits.jpg" alt="Fruit Fiesta" style="width:34px;height:34px;border-radius:9px;object-fit:cover;border:1px solid rgba(250,204,21,0.45);" referrerpolicy="no-referrer" />
+        <div class="logo">FRUIT FIESTA</div>
+      </div>
+      <span class="rtp-badge">96.5% RTP · 20 LINES</span>
+    </div>
+    <div class="hud-right">
+      <div class="wallet-pill">
+        <span class="wallet-val" id="walletVal">0.00 TZS</span>
+        <button class="reload-btn" id="reloadBtn" type="button">+ Deposit</button>
+      </div>
+      <button class="icon-btn" id="soundBtn" type="button">🔊</button>
+      <button class="icon-btn" id="fairBtn" type="button">🛡️</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="trail-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:11px;font-weight:900;color:#f472b6;">FEVER TRAIL</span>
+        <div class="trail-pills" id="trailPills"></div>
+      </div>
+      <span class="fs-banner" id="fsBanner">FREE SPINS: 10 LEFT</span>
+    </section>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="fiestaCanvas"></canvas>
+    </div>
+
+    <div class="win-bar">
+      <span class="win-txt" id="winTxt">Match 3+ fruits on 20 lines for cascading tumbles!</span>
+      <span class="win-num" id="winNum">0.00 TZS</span>
+    </div>
+
+    <section class="deck">
+      <div class="deck-top">
+        <div class="stake-box">
+          <button class="mod-btn" id="stakeMinus" type="button">−</button>
+          <div class="stake-val" id="stakeVal">1,000 TZS</div>
+          <button class="mod-btn" id="stakePlus" type="button">+</button>
+        </div>
+        <div class="mods-row">
+          <button class="mod-btn" id="stakeHalf" type="button">½</button>
+          <button class="mod-btn" id="stakeDbl" type="button">2x</button>
+          <button class="buy-btn" id="buyBonusBtn" type="button">BUY BONUS (80x)</button>
+          <button class="pill-btn" id="turboBtn" type="button">⚡ TURBO</button>
+          <button class="pill-btn" id="autoBtn" type="button">AUTO</button>
+        </div>
+      </div>
+      <button class="spin-btn" id="spinBtn" type="button">SPIN FIESTA</button>
+    </section>
+
+    <section class="hist-card">
+      <div style="font-size:11px;font-weight:900;color:var(--muted);margin-bottom:6px;">CASCADE HISTORY (TAP TO AUDIT)</div>
+      <div class="hist-list" id="histList"></div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="fairModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:#bef264;font-size:15px;">Provably Fair Cascade Inspector (96.5% RTP)</strong>
+        <button class="icon-btn" id="closeFair" type="button">✕</button>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">NEXT SERVER SEED SHA-256</div>
+        <div class="mono" id="nextHash">...</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">CLIENT SEED</div>
+        <div style="display:flex;gap:8px;">
+          <input class="mono" id="clientSeedIn" maxlength="64" />
+          <button class="verify-btn" id="saveSeedBtn" type="button">Save</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">VERIFY CASCADE STEP 0</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <input class="mono" id="vServer" placeholder="Server Seed" />
+          <input class="mono" id="vClient" placeholder="Client Seed" />
+        </div>
+        <div style="display:grid;grid-template-columns:95px 1fr;gap:6px;margin-top:6px;">
+          <input class="mono" id="vNonce" type="number" min="1" placeholder="Nonce" />
+          <button class="verify-btn" id="runVerifyBtn" type="button">Verify HMAC-SHA256</button>
+        </div>
+        <div class="mono" id="verifyOut" style="display:none;margin-top:8px;color:#bef264;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const WALLET_KEY = "winpari_casino_wallet_v1";
+      const SOUND_KEY = "winpari_casino_sound_v1";
+      const SEED_KEY = "fiesta_client_seed_v1";
+      const NONCE_KEY = "fiesta_nonce_v1";
+      const HIST_KEY = "fiesta_hist_v1";
+
+      const FRUITS = [
+        { id: "PINE", name: "Pineapple", pay3: 2.5, pay4: 8, pay5: 25, color: "#facc15", juice: "#fde047", weight: 7 },
+        { id: "MELON", name: "Watermelon", pay3: 1.5, pay4: 5, pay5: 15, color: "#22c55e", juice: "#ef4444", weight: 10 },
+        { id: "BERRY", name: "Strawberry", pay3: 1.2, pay4: 3.5, pay5: 10, color: "#ef4444", juice: "#fb7185", weight: 12 },
+        { id: "GRAPE", name: "Grapes", pay3: 1.0, pay4: 2.5, pay5: 7, color: "#a855f7", juice: "#c084fc", weight: 14 },
+        { id: "ORNG", name: "Orange", pay3: 0.7, pay4: 1.8, pay5: 5, color: "#fb923c", juice: "#fdba74", weight: 16 },
+        { id: "LEMN", name: "Lemon", pay3: 0.5, pay4: 1.4, pay5: 4, color: "#fde047", juice: "#fef08a", weight: 18 },
+        { id: "PLUM", name: "Plum", pay3: 0.4, pay4: 1.2, pay5: 3, color: "#7e22ce", juice: "#a855f7", weight: 18 },
+        { id: "WILD", name: "Rainbow Wild", pay3: 3, pay4: 10, pay5: 30, color: "#22d3ee", juice: "#f472b6", weight: 3 },
+        { id: "STAR", name: "Party Star", pay3: 2, pay4: 5, pay5: 15, color: "#fde047", juice: "#ec4899", weight: 3 }
+      ];
+
+      const POOL = [];
+      FRUITS.forEach((f, idx) => { for (let i = 0; i < f.weight; i++) POOL.push(idx); });
+
+      // 20 Fixed 5x3 Paylines
+      const LINES = [
+        [1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],
+        [0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[0,1,1,1,0],
+        [2,1,1,1,2],[1,0,1,2,1],[1,2,1,0,1],[0,1,0,1,0],[2,1,2,1,2],
+        [0,0,1,0,0],[2,2,1,2,2],[1,1,0,1,1],[1,1,2,1,1],[0,2,0,2,0]
+      ];
+
+      const STAKES = [200, 400, 600, 1000, 2000, 5000, 10000, 20000];
+      const TRAIL_BASE = [1, 2, 3, 5, 10];
+      const TRAIL_FS = [1, 2, 3, 5, 10, 15, 25];
+
+      // Pure SHA-256 + HMAC
+      const PureSha = (() => {
+        const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+        const rr = (x, n) => (x >>> n) | (x << (32 - n));
+        function sha(bytes) {
+          const l = bytes.length, tot = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(tot);
+          b.set(bytes); b[l] = 0x80;
+          const dv = new DataView(b.buffer), bl = l * 8;
+          dv.setUint32(tot - 4, bl >>> 0, false); dv.setUint32(tot - 8, Math.floor(bl / 0x100000000), false);
+          let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+          const w = new Uint32Array(64);
+          for (let i = 0; i < tot; i += 64) {
+            for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+            for (let j = 16; j < 64; j++) w[j] = (w[j-16] + (rr(w[j-15],7)^rr(w[j-15],18)^(w[j-15]>>>3)) + w[j-7] + (rr(w[j-2],17)^rr(w[j-2],19)^(w[j-2]>>>10))) >>> 0;
+            let a=h0,bk=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+            for (let j = 0; j < 64; j++) {
+              const t1 = (h + (rr(e,6)^rr(e,11)^rr(e,25)) + ((e&f)^((~e)&g)) + K[j] + w[j]) >>> 0;
+              const t2 = ((rr(a,2)^rr(a,13)^rr(a,22)) + ((a&bk)^(a&c)^(bk&c))) >>> 0;
+              h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=bk; bk=a; a=(t1+t2)>>>0;
+            }
+            h0=(h0+a)>>>0; h1=(h1+bk)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0; h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+          }
+          const out = new Uint8Array(32), od = new DataView(out.buffer);
+          [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => od.setUint32(i * 4, v, false));
+          return out;
+        }
+        function hmac(kb, mb) {
+          const k = kb.length > 64 ? sha(kb) : kb, ip = new Uint8Array(64), op = new Uint8Array(64);
+          for (let i = 0; i < 64; i++) { const v = i < k.length ? k[i] : 0; ip[i] = v ^ 0x36; op[i] = v ^ 0x5c; }
+          const inn = new Uint8Array(64 + mb.length); inn.set(ip); inn.set(mb, 64);
+          const out = new Uint8Array(96); out.set(op); out.set(sha(inn), 64);
+          return sha(out);
+        }
+        return { sha, hmac };
+      })();
+
+      const enc = new TextEncoder();
+      const toHex = (b) => Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
+      async function sha256(s) {
+        const b = enc.encode(s);
+        if (window.crypto && crypto.subtle) {
+          try {
+            return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
+          } catch (_) {}
+        }
+        return toHex(PureSha.sha(b));
+      }
+      async function hmacHex(k, m) {
+        const kb = enc.encode(k), mb = enc.encode(m);
+        if (window.crypto && crypto.subtle) {
+          try {
+            const key = await crypto.subtle.importKey("raw", kb, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+            return toHex(new Uint8Array(await crypto.subtle.sign("HMAC", key, mb)));
+          } catch (_) {}
+        }
+        return toHex(PureSha.hmac(kb, mb));
+      }
+      function rndHex(n = 16) {
+        const a = new Uint8Array(n);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+        else for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+        return toHex(a);
+      }
+
+      async function generateGrid(serverSeed, clientSeed, nonce, step) {
+        const h = await hmacHex(serverSeed, `${clientSeed}:${nonce}:${step}`);
+        const grid = [];
+        let cursor = 0;
+        for (let c = 0; c < 5; c++) {
+          const col = [];
+          for (let r = 0; r < 3; r++) {
+            const v = parseInt(h.slice(cursor, cursor + 4), 16);
+            cursor = (cursor + 4) % 60;
+            col.push(POOL[v % POOL.length]);
+          }
+          grid.push(col);
+        }
+        return { grid, hex: h };
+      }
+
+      // Tropical Web Audio Synth
+      class FiestaAudio {
+        constructor() { this.ctx = null; this.enabled = localStorage.getItem(SOUND_KEY) !== "false"; }
+        unlock() {
+          if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        }
+        playMarimba(col) {
+          if (!this.enabled) return; this.unlock(); if (!this.ctx) return;
+          const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          const notes = [392, 440, 493.88, 587.33, 659.25];
+          o.type = "sine"; o.frequency.setValueAtTime(notes[col % 5], t);
+          g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + 0.15);
+        }
+        playCascadePop(step) {
+          if (!this.enabled) return; this.unlock(); if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const base = 440 * Math.pow(1.05946, Math.min(12, step * 2));
+          [base, base * 1.25, base * 1.5].forEach((f, i) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = "triangle"; o.frequency.setValueAtTime(f, t + i * 0.04);
+            g.gain.setValueAtTime(0.09, t + i * 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.04 + 0.24);
+            o.connect(g).connect(this.ctx.destination); o.start(t + i * 0.04); o.stop(t + i * 0.04 + 0.25);
+          });
+        }
+        playFanfare() {
+          if (!this.enabled) return; this.unlock(); if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = "sine"; o.frequency.setValueAtTime(f, t + i * 0.07);
+            g.gain.setValueAtTime(0.12, t + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.36);
+            o.connect(g).connect(this.ctx.destination); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.38);
+          });
+        }
+      }
+
+      const audio = new FiestaAudio();
+
+      const bState = window.WinPariBridge ? window.WinPariBridge.getState() : { balance: 0, currency: "TZS" };
+      const state = {
+        balance: Number(bState.balance || 0),
+        currency: bState.currency || "TZS",
+        stake: 1000,
+        turbo: false,
+        auto: false,
+        spinning: false,
+        freeSpins: 0,
+        cascadeStep: 0,
+        clientSeed: localStorage.getItem(SEED_KEY) || `fiesta-${rndHex(4)}`,
+        nonce: Number(localStorage.getItem(NONCE_KEY) ?? 1),
+        nextSeed: rndHex(24),
+        nextHash: "",
+        history: JSON.parse(localStorage.getItem(HIST_KEY) || "[]"),
+        grid: [[0,1,2],[3,4,5],[6,7,8],[2,1,0],[5,4,3]],
+        dropOffset: [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],
+        highlighted: new Set(),
+        particles: [],
+        popups: []
+      };
+      if (!Number.isFinite(state.balance)) state.balance = 0;
+      localStorage.setItem(SEED_KEY, state.clientSeed);
+
+      window.addEventListener("message", (ev) => {
+        if (ev.data && ev.data.type === "winpari-sound") {
+          audio.enabled = Boolean(ev.data.enabled);
+          document.getElementById("soundBtn").textContent = audio.enabled ? "🔊" : "🔇";
+        }
+      });
+
+      const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
+      function toast(m) {
+        const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show");
+        clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+      }
+
+      function persist() {
+        localStorage.setItem(NONCE_KEY, String(state.nonce));
+        localStorage.setItem(HIST_KEY, JSON.stringify(state.history.slice(0, 20)));
+      }
+
+      function renderTrail() {
+        const arr = state.freeSpins > 0 ? TRAIL_FS : TRAIL_BASE;
+        const activeMult = arr[Math.min(arr.length - 1, state.cascadeStep)];
+        document.getElementById("trailPills").innerHTML = arr.map((m) =>
+          `<span class="m-pill ${m === activeMult ? "active" : ""}">${m}x</span>`
+        ).join("");
+        const fsB = document.getElementById("fsBanner");
+        fsB.classList.toggle("show", state.freeSpins > 0);
+        fsB.textContent = `FREE SPINS: ${state.freeSpins} LEFT`;
+      }
+
+      function renderHud() {
+        document.getElementById("walletVal").textContent = `${fmt(state.balance)} ${state.currency}`;
+        document.getElementById("stakeVal").textContent = `${fmtInt(state.stake)} ${state.currency}`;
+        document.getElementById("soundBtn").textContent = audio.enabled ? "🔊" : "🔇";
+        renderTrail();
+      }
+
+      document.getElementById("soundBtn").addEventListener("click", () => {
+        audio.enabled = !audio.enabled; localStorage.setItem(SOUND_KEY, String(audio.enabled));
+        if (audio.enabled) audio.playMarimba(2); renderHud();
+      });
+      document.getElementById("reloadBtn").addEventListener("click", () => {
+        if (window.WinPariBridge) window.WinPariBridge.openDeposit();
+      });
+
+      if (window.WinPariBridge) {
+        window.WinPariBridge.onSync((s) => {
+          state.balance = Number(s.balance || 0);
+          state.currency = s.currency || "TZS";
+          renderHud();
+        });
+      }
+
+      document.getElementById("stakeMinus").addEventListener("click", () => {
+        if (state.spinning) return;
+        const i = STAKES.findIndex((v) => v >= state.stake);
+        state.stake = STAKES[Math.max(0, (i <= 0 ? 1 : i) - 1)];
+        audio.playMarimba(0); renderHud();
+      });
+      document.getElementById("stakePlus").addEventListener("click", () => {
+        if (state.spinning) return;
+        const i = STAKES.findIndex((v) => v > state.stake);
+        state.stake = i === -1 ? STAKES[STAKES.length - 1] : STAKES[i];
+        audio.playMarimba(4); renderHud();
+      });
+      document.getElementById("stakeHalf").addEventListener("click", () => {
+        if (state.spinning) return;
+        state.stake = Math.max(200, Math.round(state.stake / 2 / 100) * 100); renderHud();
+      });
+      document.getElementById("stakeDbl").addEventListener("click", () => {
+        if (state.spinning) return;
+        state.stake = Math.min(20000, state.stake * 2); renderHud();
+      });
+      document.getElementById("turboBtn").addEventListener("click", (e) => {
+        state.turbo = !state.turbo; e.currentTarget.classList.toggle("on", state.turbo);
+      });
+      document.getElementById("autoBtn").addEventListener("click", (e) => {
+        state.auto = !state.auto; e.currentTarget.classList.toggle("on", state.auto);
+        if (state.auto && !state.spinning) runSpin(false);
+      });
+      document.getElementById("buyBonusBtn").addEventListener("click", async () => {
+        if (state.spinning || state.freeSpins > 0) return;
+        const curB = window.WinPariBridge ? window.WinPariBridge.getState() : { signedIn: false };
+        if (!curB.signedIn) {
+          toast("Please log in to buy bonus spins.");
+          if (window.WinPariBridge) window.WinPariBridge.openLogin();
+          return;
+        }
+        const cost = state.stake * 80;
+        if (state.balance < cost) return toast("Insufficient balance — tap + Deposit");
+        const res = window.WinPariBridge
+          ? await window.WinPariBridge.debit("cg-fruits", "Fruit Fiesta Bonus Buy", cost)
+          : { ok: false, balance: state.balance };
+        if (!res.ok) return;
+        state.balance = res.balance;
+        state.freeSpins = 10;
+        state.cascadeStep = 0;
+        persist(); renderHud(); audio.playFanfare();
+        toast("10 Fiesta Free Spins Unlocked!");
+        runSpin(true);
+      });
+
+      // Canvas rendering
+      const canvas = document.getElementById("fiestaCanvas");
+      const ctx = canvas.getContext("2d");
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      function drawFruit(idIdx, cx, cy, r, isWin) {
+        const f = FRUITS[idIdx];
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (isWin) {
+          const s = 1 + Math.sin(performance.now() / 80) * 0.1;
+          ctx.scale(s, s);
+          ctx.shadowColor = f.color; ctx.shadowBlur = 18;
+        }
+        // Cell tile
+        ctx.fillStyle = isWin ? "rgba(236,72,153,0.22)" : "rgba(11,15,41,0.72)";
+        ctx.beginPath(); ctx.roundRect(-r * 1.05, -r * 0.92, r * 2.1, r * 1.84, 12); ctx.fill();
+        ctx.strokeStyle = isWin ? "#fde047" : "rgba(255,255,255,0.08)";
+        ctx.lineWidth = isWin ? 2.2 : 1; ctx.stroke();
+
+        const fr = r * 0.58;
+        if (f.id === "PINE") {
+          ctx.fillStyle = "#16a34a";
+          ctx.beginPath(); ctx.moveTo(0, -fr * 1.15); ctx.lineTo(-fr * 0.4, -fr * 0.5); ctx.lineTo(fr * 0.4, -fr * 0.5); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath(); ctx.ellipse(0, fr * 0.12, fr * 0.56, fr * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.5; ctx.stroke();
+        } else if (f.id === "MELON") {
+          ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(0, -fr * 0.15, fr * 0.85, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(0, -fr * 0.15, fr * 0.68, 0, Math.PI); ctx.fill();
+        } else if (f.id === "BERRY") {
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.moveTo(0, fr * 0.85); ctx.quadraticCurveTo(-fr * 0.85, -fr * 0.2, 0, -fr * 0.6); ctx.quadraticCurveTo(fr * 0.85, -fr * 0.2, 0, fr * 0.85); ctx.fill();
+          ctx.fillStyle = "#22c55e"; ctx.fillRect(-fr * 0.28, -fr * 0.75, fr * 0.56, fr * 0.22);
+        } else if (f.id === "GRAPE") {
+          ctx.fillStyle = "#a855f7";
+          [[-0.32,-0.25],[0.32,-0.25],[0,-0.45],[-0.2,0.18],[0.2,0.18],[0,0.52]].forEach(([gx, gy]) => {
+            ctx.beginPath(); ctx.arc(gx * fr, gy * fr, fr * 0.28, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (f.id === "WILD") {
+          const g = ctx.createLinearGradient(-fr, -fr, fr, fr);
+          g.addColorStop(0, "#ec4899"); g.addColorStop(0.5, "#facc15"); g.addColorStop(1, "#22d3ee");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, fr * 0.78, 0, Math.PI * 2); ctx.fill();
+          ctx.font = `900 ${Math.round(fr * 0.52)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillStyle = "#0b0f29"; ctx.fillText("WILD", 0, 1);
+        } else if (f.id === "STAR") {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? fr * 0.85 : fr * 0.38;
+            const ang = (i * Math.PI) / 5 - Math.PI / 2;
+            if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = f.color;
+          ctx.beginPath(); ctx.arc(0, 0, fr * 0.72, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath(); ctx.arc(-fr * 0.22, -fr * 0.22, fr * 0.16, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function evaluateLines(grid) {
+        const hitCells = new Set();
+        let rawWin = 0;
+        let scatters = 0;
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (FRUITS[grid[c][r]].id === "STAR") scatters += 1;
+
+        LINES.forEach((line) => {
+          const seq = line.map((r, c) => grid[c][r]);
+          let baseIdx = seq.find((idx) => FRUITS[idx].id !== "WILD" && FRUITS[idx].id !== "STAR");
+          if (baseIdx == null) baseIdx = 7; // WILD
+          let matchLen = 0;
+          for (let c = 0; c < 5; c++) {
+            const sym = seq[c];
+            if (sym === baseIdx || FRUITS[sym].id === "WILD") matchLen += 1;
+            else break;
+          }
+          if (matchLen >= 3) {
+            const f = FRUITS[baseIdx];
+            const mult = matchLen === 5 ? f.pay5 : matchLen === 4 ? f.pay4 : f.pay3;
+            rawWin += (state.stake / 20) * mult * 1.45;
+            for (let c = 0; c < matchLen; c++) hitCells.add(`${c}-${line[c]}`);
+          }
+        });
+        return { rawWin: Math.round(rawWin), hitCells, scatters };
+      }
+
+      function spawnJuice(col, row, juiceColor) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const cx = (col + 0.5) * (w / 5), cy = (row + 0.5) * (h / 3);
+        for (let i = 0; i < 10; i++) {
+          const ang = Math.random() * Math.PI * 2, spd = 50 + Math.random() * 170;
+          state.particles.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 3 + Math.random() * 4, color: juiceColor, life: 1 });
+        }
+      }
+
+      async function runSpin(isFree) {
+        if (state.spinning) return;
+        const spinStake = isFree ? 0 : state.stake;
+        if (!isFree) {
+          const curB = window.WinPariBridge ? window.WinPariBridge.getState() : { signedIn: false };
+          if (!curB.signedIn) {
+            toast("Please log in to play Fruit Fiesta.");
+            if (window.WinPariBridge) window.WinPariBridge.openLogin();
+            state.auto = false; document.getElementById("autoBtn").classList.remove("on");
+            return;
+          }
+          if (state.balance < state.stake) {
+            toast("Insufficient balance — tap + Deposit!");
+            state.auto = false; document.getElementById("autoBtn").classList.remove("on");
+            return;
+          }
+        }
+
+        state.spinning = true;
+        document.getElementById("spinBtn").disabled = true;
+
+        try {
+          if (!isFree) {
+            const debitRes = window.WinPariBridge
+              ? await window.WinPariBridge.debit("cg-fruits", "Fruit Fiesta", spinStake)
+              : { ok: false, balance: state.balance };
+            if (!debitRes.ok) {
+              state.auto = false; document.getElementById("autoBtn").classList.remove("on");
+              return;
+            }
+            state.balance = debitRes.balance;
+            state.cascadeStep = 0;
+          } else {
+            state.freeSpins = Math.max(0, state.freeSpins - 1);
+          }
+
+          document.getElementById("winTxt").className = "win-txt";
+          document.getElementById("winTxt").textContent = isFree ? "Free Spins Fiesta!" : "Cascading reels…";
+          document.getElementById("winNum").textContent = `0.00 ${state.currency}`;
+          persist(); renderHud();
+
+          const serverSeed = state.nextSeed;
+          const serverHash = state.nextHash || await sha256(serverSeed);
+          const nonce = state.nonce;
+
+          const first = await generateGrid(serverSeed, state.clientSeed, nonce, 0);
+          state.grid = first.grid;
+          for (let c = 0; c < 5; c++) {
+            state.dropOffset[c] = [1, 1, 1];
+            setTimeout(() => audio.playMarimba(c), c * (state.turbo ? 35 : 75));
+          }
+
+          await animateDrop(state.turbo ? 220 : 420);
+
+          let spinTotal = 0;
+          let step = 0;
+          while (step < 8) {
+            const ev = evaluateLines(state.grid);
+            if (step === 0 && ev.scatters >= 3) {
+              state.freeSpins += 10;
+              audio.playFanfare();
+              toast("⭐ 3+ Party Stars! +10 FREE SPINS!");
+            }
+            if (ev.rawWin <= 0) break;
+
+            const trail = state.freeSpins > 0 ? TRAIL_FS : TRAIL_BASE;
+            const mult = trail[Math.min(trail.length - 1, state.cascadeStep)];
+            const stepWin = Math.round(ev.rawWin * mult);
+            spinTotal += stepWin;
+            state.highlighted = ev.hitCells;
+            audio.playCascadePop(state.cascadeStep);
+
+            ev.hitCells.forEach((key) => {
+              const [c, r] = key.split("-").map(Number);
+              spawnJuice(c, r, FRUITS[state.grid[c][r]].juice);
+            });
+            state.popups.push({ text: `+${fmtInt(stepWin)} (${mult}x)`, y: canvas.clientHeight * 0.5, life: 1.0 });
+
+            renderTrail();
+            await new Promise((r) => setTimeout(r, state.turbo ? 220 : 480));
+
+            step += 1;
+            state.cascadeStep += 1;
+            const nextGen = await generateGrid(serverSeed, state.clientSeed, nonce, step);
+            for (let c = 0; c < 5; c++) {
+              const survivors = [];
+              for (let r = 2; r >= 0; r--) {
+                if (!ev.hitCells.has(`${c}-${r}`)) survivors.unshift(state.grid[c][r]);
+              }
+              let rIdx = 0;
+              while (survivors.length < 3) {
+                survivors.unshift(nextGen.grid[c][rIdx++]);
+                state.dropOffset[c][0] = 0.85;
+              }
+              state.grid[c] = survivors;
+            }
+            state.highlighted = new Set();
+            await animateDrop(state.turbo ? 180 : 340);
+          }
+
+          if (spinTotal > 0) {
+            state.balance += spinTotal;
+            document.getElementById("winTxt").className = "win-txt hit";
+            document.getElementById("winTxt").textContent = spinTotal >= state.stake * 20 ? "🎉 MEGA FIESTA WIN!" : "Juicy Cascade Win!";
+            document.getElementById("winNum").textContent = `+${fmt(spinTotal)} ${state.currency}`;
+            if (spinTotal >= state.stake * 20) {
+              audio.playFanfare();
+              document.getElementById("stageWrap").style.transform = "scale(1.015)";
+              setTimeout(() => { document.getElementById("stageWrap").style.transform = ""; }, 180);
+            }
+          } else {
+            document.getElementById("winTxt").textContent = "No cascade hit — try again!";
+          }
+
+          if (window.WinPariBridge) {
+            const settleRes = await window.WinPariBridge.settle(
+              "cg-fruits",
+              "Fruit Fiesta",
+              spinStake,
+              spinTotal,
+              spinTotal > 0 ? "win" : "loss",
+              spinTotal > 0 ? `Fruit Fiesta (${step} cascades)` : "Fruit Fiesta spin"
+            );
+            if (settleRes.ok) state.balance = settleRes.balance;
+          }
+
+          state.history.unshift({ nonce, stake: spinStake, payout: spinTotal, cascades: step, serverSeed, serverHash, clientSeed: state.clientSeed });
+          state.nonce += 1;
+          state.nextSeed = rndHex(24);
+          state.nextHash = await sha256(state.nextSeed);
+          document.getElementById("nextHash").textContent = state.nextHash;
+          persist(); renderHud(); renderHist();
+
+          if (state.freeSpins > 0) {
+            setTimeout(() => runSpin(true), state.turbo ? 320 : 650);
+          } else if (state.auto) {
+            setTimeout(() => runSpin(false), state.turbo ? 320 : 650);
+          }
+        } catch (err) {
+          toast((err && err.message) ? err.message : "Spin error — please try again.");
+          state.auto = false; document.getElementById("autoBtn").classList.remove("on");
+        } finally {
+          state.spinning = false;
+          document.getElementById("spinBtn").disabled = false;
+        }
+      }
+
+      function animateDrop(durMs) {
+        return new Promise((resolve) => {
+          const st = performance.now();
+          function tick(now) {
+            const p = Math.min(1, (now - st) / durMs);
+            const inv = 1 - Math.pow(p, 2);
+            for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) state.dropOffset[c][r] *= inv > 0.02 ? 0.84 : 0;
+            if (p >= 1) {
+              for (let c = 0; c < 5; c++) state.dropOffset[c] = [0, 0, 0];
+              resolve();
+            } else requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+
+      document.getElementById("spinBtn").addEventListener("click", () => runSpin(state.freeSpins > 0));
+
+      function renderHist() {
+        const el = document.getElementById("histList");
+        if (state.history.length === 0) {
+          el.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">No spins yet.</div>`;
+          return;
+        }
+        el.innerHTML = state.history.slice(0, 12).map((h, i) => `
+          <div class="hist-row" data-idx="${i}">
+            <span>Spin #${h.nonce} · ${h.cascades} cascades</span>
+            <strong style="color:${h.payout > 0 ? "#bef264" : "#94a3b8"}">${h.payout > 0 ? `+${fmtInt(h.payout)} TZS` : `-${fmtInt(h.stake)}`}</strong>
+          </div>
+        `).join("");
+        el.querySelectorAll("[data-idx]").forEach((r) => r.addEventListener("click", () => openFair(state.history[Number(r.dataset.idx)])));
+      }
+
+      const fairModal = document.getElementById("fairModal");
+      function openFair(item) {
+        document.getElementById("nextHash").textContent = state.nextHash;
+        document.getElementById("clientSeedIn").value = state.clientSeed;
+        const t = item || state.history[0];
+        if (t) {
+          document.getElementById("vServer").value = t.serverSeed;
+          document.getElementById("vClient").value = t.clientSeed;
+          document.getElementById("vNonce").value = t.nonce;
+        }
+        document.getElementById("verifyOut").style.display = "none";
+        fairModal.classList.add("open");
+      }
+      document.getElementById("fairBtn").addEventListener("click", () => openFair(null));
+      document.getElementById("closeFair").addEventListener("click", () => fairModal.classList.remove("open"));
+      fairModal.addEventListener("click", (e) => { if (e.target === fairModal) fairModal.classList.remove("open"); });
+      document.getElementById("saveSeedBtn").addEventListener("click", () => {
+        const v = document.getElementById("clientSeedIn").value.trim();
+        if (!v) return;
+        state.clientSeed = v; localStorage.setItem(SEED_KEY, v); toast("Client seed saved!");
+      });
+      document.getElementById("runVerifyBtn").addEventListener("click", async () => {
+        const s = document.getElementById("vServer").value.trim(), c = document.getElementById("vClient").value.trim(), n = Number(document.getElementById("vNonce").value) || 1;
+        if (!s || !c) return;
+        const h = await sha256(s), g = await generateGrid(s, c, n, 0);
+        const out = document.getElementById("verifyOut");
+        out.style.display = "block";
+        out.innerHTML = `SHA-256: ${h}<br/>Step 0 HMAC: ${g.hex.slice(0, 28)}…<br/>Col 1: ${g.grid[0].map((i) => FRUITS[i].id).join(", ")}`;
+      });
+
+      let lastT = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+        const cw = w / 5, rh = h / 3, rad = Math.min(cw, rh) * 0.42;
+
+        for (let c = 0; c < 5; c++) {
+          for (let r = 0; r < 3; r++) {
+            const dropY = (state.dropOffset[c][r] || 0) * rh * 1.4;
+            drawFruit(state.grid[c][r], (c + 0.5) * cw, (r + 0.5) * rh - dropY, rad, state.highlighted.has(`${c}-${r}`));
+          }
+        }
+
+        state.particles = state.particles.filter((p) => p.life > 0);
+        state.particles.forEach((p) => {
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; p.life -= dt * 1.4;
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        });
+
+        state.popups = state.popups.filter((p) => p.life > 0);
+        state.popups.forEach((p) => {
+          p.y -= dt * 42; p.life -= dt * 0.9;
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+          ctx.font = "900 22px sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#0b0f29"; ctx.lineWidth = 4;
+          ctx.strokeText(p.text, w / 2, p.y); ctx.fillText(p.text, w / 2, p.y);
+          ctx.restore();
+        });
+
+        requestAnimationFrame(loop);
+      }
+
+      sha256(state.nextSeed).then((h) => { state.nextHash = h; document.getElementById("nextHash").textContent = h; }).catch(() => {});
+      renderHud(); renderHist();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

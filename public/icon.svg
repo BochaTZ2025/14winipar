@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#E60023"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="#151B22" stroke="#EAB308" stroke-width="12"/>
+  <text x="256" y="275" text-anchor="middle" font-family="sans-serif" font-weight="900" font-style="italic" font-size="140" fill="#FFFFFF">W<tspan fill="#EAB308">P</tspan></text>
+  <text x="256" y="365" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="44" letter-spacing="8" fill="#22C55E">WINPARI</text>
+</svg>

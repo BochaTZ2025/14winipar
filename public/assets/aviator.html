@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aviator — Provably Fair Crash Game</title>
+  <script src="/assets/winpari-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #141923;
+      --surface-2: #1a2130;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --crimson: #e11d48;
+      --crimson-glow: rgba(225, 29, 72, 0.45);
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --tier-low: #38bdf8;
+      --tier-mid: #a855f7;
+      --tier-high: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(11, 14, 20, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: radial-gradient(circle at 30% 30%, #fb7185, var(--crimson));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px var(--crimson-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      font-style: italic;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .brand-title span {
+      color: var(--crimson);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .wallet-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 6px 4px 12px;
+    }
+
+    .balance-val {
+      font-weight: 800;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btn-topup {
+      border: 0;
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--green);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-topup:hover { background: rgba(34, 197, 94, 0.28); }
+    .btn-topup:active { transform: scale(0.96); }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .icon-btn.active {
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    /* Main Shell */
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 12px 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 980px) {
+      .app-shell {
+        grid-template-columns: minmax(0, 1fr) 360px;
+        align-items: start;
+      }
+      .main-col { grid-column: 1; }
+      .side-col { grid-column: 2; }
+    }
+
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* History Pill Bar */
+    .history-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      scrollbar-width: none;
+    }
+    .history-bar::-webkit-scrollbar { display: none; }
+
+    .hist-pill {
+      flex-shrink: 0;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--tier-low);
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+    .hist-pill:hover { transform: translateY(-1px); }
+    .hist-pill.mid {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.32);
+    }
+    .hist-pill.high {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(236, 72, 153, 0.22));
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    /* Stage Canvas */
+    .stage-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9.2;
+      min-height: 245px;
+      max-height: 440px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    canvas#flightCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .stage-badge-row {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .stage-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(11, 14, 20, 0.72);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .flew-banner {
+      font-size: clamp(14px, 2.5vw, 18px);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--crimson);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 12px rgba(225, 29, 72, 0.6);
+    }
+
+    .multiplier-display {
+      font-size: clamp(42px, 8.5vw, 72px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
+      line-height: 1;
+    }
+
+    .multiplier-display.crashed {
+      color: var(--crimson);
+      text-shadow: 0 0 28px rgba(225, 29, 72, 0.55);
+    }
+
+    .multiplier-display.cashed {
+      color: var(--amber);
+    }
+
+    .wait-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: min(300px, 82%);
+    }
+
+    .wait-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #e2e8f0;
+      text-transform: uppercase;
+    }
+
+    .wait-seconds {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--crimson), #fb7185);
+      transition: width 0.06s linear;
+    }
+
+    .cashed-toast-pill {
+      margin-top: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Dual Betting Panels */
+    .panels-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .panels-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .bet-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: #0d1119;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mode-tab.active {
+      background: var(--surface-2);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .panel-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(130px, 44%);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .stake-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: #0d1119;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .stake-input {
+      width: 100%;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .presets-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border);
+      background: #0d1119;
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 5px 2px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-chip:hover { color: #fff; border-color: var(--border-strong); }
+
+    .action-btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      min-height: 76px;
+    }
+    .action-btn:active { transform: scale(0.98); }
+
+    .action-btn.bet {
+      background: linear-gradient(180deg, #22c55e, #16a34a);
+      color: #052e16;
+    }
+    .action-btn.cancel {
+      background: linear-gradient(180deg, #e11d48, #be123c);
+      color: #fff;
+    }
+    .action-btn.cashout {
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      color: #1c1100;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+    }
+    .action-btn .main-lbl {
+      font-size: 15px;
+      letter-spacing: 0.04em;
+    }
+    .action-btn .sub-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0.92;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .auto-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .auto-row.hidden { display: none; }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .toggle-wrap input {
+      accent-color: var(--green);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .auto-mult-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0d1119;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 4px 9px;
+    }
+
+    .auto-mult-input {
+      width: 62px;
+      background: transparent;
+      border: 0;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      text-align: right;
+      outline: none;
+    }
+
+    /* Live Feed Sidebar */
+    .feed-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feed-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #0d1119;
+      padding: 6px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feed-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .feed-tab.active {
+      background: var(--surface-2);
+      color: #fff;
+    }
+
+    .feed-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .feed-list {
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 6px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .feed-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      font-size: 12px;
+    }
+
+    .feed-row.won {
+      background: rgba(34, 197, 94, 0.11);
+      border-color: rgba(34, 197, 94, 0.28);
+    }
+
+    .feed-row.lost {
+      opacity: 0.55;
+    }
+
+    .feed-player {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .feed-mult {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+    .feed-row.won .feed-mult {
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
+    }
+
+    .feed-amt {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .feed-row.won .feed-amt { color: #4ade80; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 7, 11, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: min(620px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #121722;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .mono-box {
+      width: 100%;
+      background: #0b0e14;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #e2e8f0;
+      word-break: break-all;
+      outline: none;
+    }
+
+    .verify-btn {
+      border: 0;
+      background: linear-gradient(135deg, var(--green), #16a34a);
+      color: #052e16;
+      font-weight: 900;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    .verify-result {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      display: none;
+    }
+    .verify-result.visible { display: block; }
+
+    .past-seeds-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .seed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #0d1119;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .seed-row:hover { border-color: var(--crimson); }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--border-strong);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/img_casino_aviator.jpg" alt="Aviator" style="width:32px;height:32px;border-radius:9px;object-fit:cover;border:1px solid rgba(255,255,255,0.22);box-shadow:0 4px 12px rgba(225,29,72,0.35);" referrerpolicy="no-referrer" />
+      <div class="brand-title"><span>AVIATOR</span> CRASH</div>
+    </div>
+
+    <div class="hud-actions">
+      <div class="wallet-pill">
+        <span class="balance-val" id="balanceText">0.00 TZS</span>
+        <button class="btn-topup" id="topUpBtn" type="button">+ Deposit</button>
+      </div>
+      <button class="icon-btn active" id="soundBtn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="soundOnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="soundOffIcon" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="fairBtn" type="button" title="Provably Fair" aria-label="Provably Fair">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
+          <path d="M12 2l7 4v6c0 5-3.5 9.2-7 10-3.5-.8-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="main-col">
+      <div class="history-bar" id="historyBar" aria-label="Recent Crash Multipliers"></div>
+
+      <div class="stage-card">
+        <canvas id="flightCanvas"></canvas>
+        <div class="stage-badge-row">
+          <span class="stage-chip"><span class="live-dot"></span> Round #<span id="roundNonceLabel">1</span> · 97% RTP</span>
+          <span class="stage-chip" id="livePlayersChip">22 Active Players</span>
+        </div>
+        <div class="stage-overlay" id="stageOverlay"></div>
+      </div>
+
+      <div class="panels-grid" id="betPanels"></div>
+    </section>
+
+    <aside class="side-col">
+      <div class="feed-card">
+        <div class="feed-tabs">
+          <button class="feed-tab active" data-feed="all" type="button">All Bets</button>
+          <button class="feed-tab" data-feed="mine" type="button">My Bets</button>
+          <button class="feed-tab" data-feed="top" type="button">Top Wins</button>
+        </div>
+        <div class="feed-summary">
+          <span id="feedCountLabel">22 Bets</span>
+          <span id="feedTotalLabel">Pool: 0 TZS</span>
+        </div>
+        <div class="feed-list" id="feedList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Provably Fair Modal -->
+  <div class="modal-backdrop" id="fairModal" role="dialog" aria-modal="true" aria-labelledby="fairModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title" id="fairModalTitle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
+            <path d="M12 2l7 4v6c0 5-3.5 9.2-7 10-3.5-.8-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/>
+          </svg>
+          Provably Fair Verification
+        </div>
+        <button class="icon-btn" id="closeFairBtn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Current Round Server Seed Hash (SHA-256)</span>
+        <div class="mono-box" id="currentHashBox">Computing...</div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="clientSeedInput">Your Client Seed (Editable)</label>
+        <div style="display:flex;gap:8px;">
+          <input class="mono-box" id="clientSeedInput" type="text" maxlength="64" />
+          <button class="verify-btn" id="saveClientSeedBtn" type="button">Save</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Inspect &amp; Verify Round</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input class="mono-box" id="verifyServerSeed" placeholder="Revealed Server Seed" />
+          <input class="mono-box" id="verifyClientSeed" placeholder="Client Seed" />
+        </div>
+        <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;margin-top:6px;">
+          <input class="mono-box" id="verifyNonce" type="number" min="1" placeholder="Nonce" />
+          <button class="verify-btn" id="runVerifyBtn" type="button">Verify SHA-256 &amp; Crash Point</button>
+        </div>
+        <div class="verify-result" id="verifyResult"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Completed Rounds (Tap to Inspect)</span>
+        <div class="past-seeds-list" id="pastSeedsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        balance: "aviator_tzs_balance_v1",
+        clientSeed: "aviator_client_seed_v1",
+        myBets: "aviator_my_bets_v1",
+        history: "aviator_round_history_v1",
+        sound: "aviator_sound_enabled_v1",
+        nonce: "aviator_round_nonce_v1"
+      };
+
+      const NAMES = [
+        "Juma_TZ", "Amina_Dar", "Baraka99", "NeemaBet", "Khalfan7", "ZainabX",
+        "MussaPro", "SalmaWin", "Kassim255", "Hassan_M", "FaridaK", "OmariFast",
+        "EmanuelG", "RehemaTz", "Daud_Cash", "Mariam88", "Tunu_B", "KelvinM",
+        "Rashid_Z", "Halima_Q", "Suleiman", "Grace_tz", "BakariX", "NadiaVIP"
+      ];
+
+      // Pure-JS SHA-256 & HMAC-SHA256 fallback (used when crypto.subtle is unavailable on file://)
+      const PureSha256 = (() => {
+        const K = new Uint32Array([
+          0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+          0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+          0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+          0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+          0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+          0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+          0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+          0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+        ]);
+        const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+        function shaBytes(bytes) {
+          const l = bytes.length;
+          const total = ((l + 9 + 63) >> 6) << 6;
+          const buf = new Uint8Array(total);
+          buf.set(bytes);
+          buf[l] = 0x80;
+          const dv = new DataView(buf.buffer);
+          const bitLen = l * 8;
+          dv.setUint32(total - 4, bitLen >>> 0, false);
+          dv.setUint32(total - 8, Math.floor(bitLen / 0x100000000), false);
+          let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+          const w = new Uint32Array(64);
+          for (let i = 0; i < total; i += 64) {
+            for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+            for (let j = 16; j < 64; j++) {
+              const s0 = rrot(w[j-15],7) ^ rrot(w[j-15],18) ^ (w[j-15]>>>3);
+              const s1 = rrot(w[j-2],17) ^ rrot(w[j-2],19) ^ (w[j-2]>>>10);
+              w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+            }
+            let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+            for (let j = 0; j < 64; j++) {
+              const S1 = rrot(e,6)^rrot(e,11)^rrot(e,25);
+              const ch = (e & f) ^ ((~e) & g);
+              const t1 = (h + S1 + ch + K[j] + w[j]) >>> 0;
+              const S0 = rrot(a,2)^rrot(a,13)^rrot(a,22);
+              const maj = (a & b) ^ (a & c) ^ (b & c);
+              const t2 = (S0 + maj) >>> 0;
+              h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+            }
+            h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+            h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+          }
+          const out = new Uint8Array(32);
+          const odv = new DataView(out.buffer);
+          [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, idx) => odv.setUint32(idx * 4, v, false));
+          return out;
+        }
+        function hmac(keyBytes, msgBytes) {
+          const k = keyBytes.length > 64 ? shaBytes(keyBytes) : keyBytes;
+          const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+          for (let i = 0; i < 64; i++) {
+            const kb = i < k.length ? k[i] : 0;
+            ipad[i] = kb ^ 0x36;
+            opad[i] = kb ^ 0x5c;
+          }
+          const inner = new Uint8Array(64 + msgBytes.length);
+          inner.set(ipad); inner.set(msgBytes, 64);
+          const innerHash = shaBytes(inner);
+          const outer = new Uint8Array(64 + 32);
+          outer.set(opad); outer.set(innerHash, 64);
+          return shaBytes(outer);
+        }
+        return { shaBytes, hmac };
+      })();
+
+      const enc = new TextEncoder();
+      const toHex = (bytes) => Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+      async function sha256Hex(str) {
+        const bytes = enc.encode(str);
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const buf = await crypto.subtle.digest("SHA-256", bytes);
+            return toHex(new Uint8Array(buf));
+          } catch (_) {
+            // fallback to pure JS SHA-256
+          }
+        }
+        return toHex(PureSha256.shaBytes(bytes));
+      }
+
+      async function hmacSha256Hex(keyStr, msgStr) {
+        const keyBytes = enc.encode(keyStr);
+        const msgBytes = enc.encode(msgStr);
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const k = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+            const sig = await crypto.subtle.sign("HMAC", k, msgBytes);
+            return toHex(new Uint8Array(sig));
+          } catch (_) {
+            // fallback to pure JS HMAC-SHA256
+          }
+        }
+        return toHex(PureSha256.hmac(keyBytes, msgBytes));
+      }
+
+      function randomHex(byteLen = 32) {
+        const arr = new Uint8Array(byteLen);
+        if (window.crypto && window.crypto.getRandomValues) {
+          crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < byteLen; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return toHex(arr);
+      }
+
+      async function computeCrashPoint(serverSeed, clientSeed, nonce) {
+        const hmacHex = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}`);
+        const h52 = parseInt(hmacHex.slice(0, 13), 16);
+        const r = h52 / Math.pow(2, 52);
+        const raw = 97 / Math.max(1e-12, 1 - r);
+        const crash = Math.max(1.00, Math.floor(raw) / 100);
+        return { crashPoint: Number(crash.toFixed(2)), hmacHex };
+      }
+
+      // Web Audio API Synthesizer (Zero External Files)
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = localStorage.getItem(STORAGE_KEYS.sound) !== "false";
+          this.engineOsc = null;
+          this.engineGain = null;
+          this.engineFilter = null;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        setEnabled(flag) {
+          this.enabled = flag;
+          localStorage.setItem(STORAGE_KEYS.sound, String(flag));
+          if (!flag) this.stopEngine();
+        }
+        playClick() {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(620, t);
+          osc.frequency.exponentialRampToValueAtTime(240, t + 0.055);
+          g.gain.setValueAtTime(0.11, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.065);
+        }
+        startEngine() {
+          if (!this.enabled) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            this.stopEngine();
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(68, t);
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(240, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.045, t + 0.25);
+            osc.connect(filter).connect(gain).connect(this.ctx.destination);
+            osc.start(t);
+            this.engineOsc = osc;
+            this.engineFilter = filter;
+            this.engineGain = gain;
+          } catch (_) {}
+        }
+        updateEngine(multiplier) {
+          if (!this.enabled || !this.ctx || !this.engineOsc) return;
+          try {
+            const t = this.ctx.currentTime;
+            const ratio = Math.min(1, Math.log(Math.max(1, multiplier)) / Math.log(25));
+            this.engineOsc.frequency.setTargetAtTime(68 + ratio * 150, t, 0.06);
+            this.engineFilter.frequency.setTargetAtTime(240 + ratio * 650, t, 0.06);
+          } catch (_) {}
+        }
+        stopEngine() {
+          if (this.engineGain && this.ctx) {
+            try {
+              const t = this.ctx.currentTime;
+              this.engineGain.gain.cancelScheduledValues(t);
+              this.engineGain.gain.setTargetAtTime(0.0001, t, 0.04);
+            } catch (_) {}
+          }
+          if (this.engineOsc) {
+            const osc = this.engineOsc;
+            setTimeout(() => { try { osc.stop(); osc.disconnect(); } catch (_) {} }, 120);
+          }
+          this.engineOsc = null;
+          this.engineGain = null;
+          this.engineFilter = null;
+        }
+        playCashout() {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          [[659.25, 0], [987.77, 0.09]].forEach(([freq, delay]) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, t + delay);
+            g.gain.setValueAtTime(0.001, t + delay);
+            g.gain.linearRampToValueAtTime(0.14, t + delay + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.28);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t + delay);
+            osc.stop(t + delay + 0.3);
+          });
+        }
+        playFlewAway() {
+          this.stopEngine();
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(340, t);
+          osc.frequency.exponentialRampToValueAtTime(75, t + 0.45);
+          g.gain.setValueAtTime(0.13, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.5);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // App State
+      const WAITING_MS = 5000;
+      const CRASHED_MS = 3000;
+
+      const bridgeState = window.WinPariBridge ? window.WinPariBridge.getState() : { balance: 0, currency: "TZS", minBet: 100, maxBet: 5000000 };
+      const state = {
+        balance: Number(bridgeState.balance || 0),
+        currency: bridgeState.currency || "TZS",
+        minBet: Number(bridgeState.minBet || 100),
+        maxBet: Number(bridgeState.maxBet || 5000000),
+        clientSeed: localStorage.getItem(STORAGE_KEYS.clientSeed) || `winpari-${randomHex(4)}`,
+        nonce: Number(localStorage.getItem(STORAGE_KEYS.nonce) ?? 1),
+        history: JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]"),
+        myBets: JSON.parse(localStorage.getItem(STORAGE_KEYS.myBets) || "[]"),
+        topWins: [],
+        phase: "WAITING", // WAITING | FLYING | CRASHED
+        phaseStart: performance.now(),
+        serverSeed: "",
+        serverHash: "",
+        crashPoint: 2.0,
+        currentMult: 1.0,
+        feedTab: "all",
+        bots: [],
+        flyAwayProgress: 0,
+        panels: [
+          { id: 0, tab: "bet", stake: 1000, autoBet: false, autoCashout: false, autoTarget: 2.0, betState: "IDLE", placedStake: 0, cashedMult: 0, payout: 0, busy: false },
+          { id: 1, tab: "bet", stake: 2000, autoBet: false, autoCashout: false, autoTarget: 2.5, betState: "IDLE", placedStake: 0, cashedMult: 0, payout: 0, busy: false }
+        ]
+      };
+
+      if (!Number.isFinite(state.balance)) state.balance = 0;
+      localStorage.setItem(STORAGE_KEYS.clientSeed, state.clientSeed);
+
+      if (state.history.length === 0) {
+        const defaults = [1.84, 3.12, 1.19, 12.45, 2.08, 1.43, 5.60, 1.05, 2.74, 1.92];
+        state.history = defaults.map((cp, idx) => ({
+          nonce: idx + 1,
+          crashPoint: cp,
+          serverSeed: randomHex(16),
+          serverHash: randomHex(32),
+          clientSeed: state.clientSeed
+        }));
+        state.nonce = defaults.length + 1;
+      }
+
+      function persistState() {
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history.slice(0, 20)));
+        localStorage.setItem(STORAGE_KEYS.myBets, JSON.stringify(state.myBets.slice(0, 40)));
+        localStorage.setItem(STORAGE_KEYS.nonce, String(state.nonce));
+      }
+
+      const fmtMoney = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
+
+      // Elements
+      const balanceEl = document.getElementById("balanceText");
+      const topUpBtn = document.getElementById("topUpBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const soundOnIcon = document.getElementById("soundOnIcon");
+      const soundOffIcon = document.getElementById("soundOffIcon");
+      const fairBtn = document.getElementById("fairBtn");
+      const fairModal = document.getElementById("fairModal");
+      const closeFairBtn = document.getElementById("closeFairBtn");
+      const historyBar = document.getElementById("historyBar");
+      const stageOverlay = document.getElementById("stageOverlay");
+      const roundNonceLabel = document.getElementById("roundNonceLabel");
+      const livePlayersChip = document.getElementById("livePlayersChip");
+      const betPanelsEl = document.getElementById("betPanels");
+      const feedListEl = document.getElementById("feedList");
+      const feedCountLabel = document.getElementById("feedCountLabel");
+      const feedTotalLabel = document.getElementById("feedTotalLabel");
+      const canvas = document.getElementById("flightCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      function renderSoundButton() {
+        soundBtn.classList.toggle("active", sound.enabled);
+        soundOnIcon.style.display = sound.enabled ? "block" : "none";
+        soundOffIcon.style.display = sound.enabled ? "none" : "block";
+      }
+      renderSoundButton();
+
+      soundBtn.addEventListener("click", () => {
+        sound.setEnabled(!sound.enabled);
+        if (sound.enabled) sound.playClick();
+        renderSoundButton();
+      });
+
+      topUpBtn.addEventListener("click", () => {
+        sound.playClick();
+        if (window.WinPariBridge) window.WinPariBridge.openDeposit();
+      });
+
+      if (window.WinPariBridge) {
+        window.WinPariBridge.onSync((s) => {
+          state.balance = Number(s.balance || 0);
+          state.currency = s.currency || "TZS";
+          if (s.minBet > 0) state.minBet = s.minBet;
+          if (s.maxBet > 0) state.maxBet = s.maxBet;
+          renderHeader();
+          updatePanelButtons();
+        });
+      }
+
+      function renderHeader() {
+        balanceEl.textContent = `${fmtMoney(state.balance)} ${state.currency}`;
+        roundNonceLabel.textContent = String(state.nonce);
+      }
+
+      function renderHistory() {
+        historyBar.innerHTML = "";
+        state.history.slice(0, 20).forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `hist-pill ${item.crashPoint >= 10 ? "high" : item.crashPoint >= 2 ? "mid" : ""}`;
+          btn.textContent = `${item.crashPoint.toFixed(2)}x`;
+          btn.title = `Round #${item.nonce} — Verify Provably Fair`;
+          btn.addEventListener("click", () => {
+            openFairModal(item);
+          });
+          historyBar.appendChild(btn);
+        });
+      }
+
+      // Simulated multiplayer feed (15-25 bots per round)
+      function spawnBots() {
+        const count = 17 + Math.floor(Math.random() * 8);
+        const picked = [...NAMES].sort(() => Math.random() - 0.5).slice(0, count);
+        state.bots = picked.map((name) => {
+          const stake = [500, 1000, 2000, 5000, 10000, 15000, 25000, 50000, 100000][Math.floor(Math.random() * 9)];
+          const target = Number((1.15 + Math.pow(Math.random(), 1.9) * 9.5).toFixed(2));
+          return {
+            name,
+            stake,
+            target,
+            cashedMult: null,
+            payout: 0,
+            lost: false
+          };
+        });
+        livePlayersChip.textContent = `${state.bots.length} Active Players`;
+      }
+
+      function renderFeed() {
+        const myCurrent = state.panels
+          .filter((p) => p.betState === "ACTIVE" || p.betState === "CASHED")
+          .map((p) => ({
+            name: `You (Panel ${p.id + 1})`,
+            stake: p.placedStake,
+            cashedMult: p.betState === "CASHED" ? p.cashedMult : null,
+            payout: p.betState === "CASHED" ? p.payout : 0,
+            lost: state.phase === "CRASHED" && p.betState !== "CASHED",
+            isSelf: true
+          }));
+
+        let rows = [];
+        if (state.feedTab === "all") {
+          rows = [...myCurrent, ...state.bots];
+        } else if (state.feedTab === "mine") {
+          rows = state.myBets.map((b) => ({
+            name: `Round #${b.nonce}`,
+            stake: b.stake,
+            cashedMult: b.cashedMult,
+            payout: b.payout,
+            lost: b.payout <= 0
+          }));
+        } else {
+          rows = [...state.topWins].sort((a, b) => b.payout - a.payout).slice(0, 25);
+        }
+
+        const pool = rows.reduce((acc, r) => acc + (r.stake || 0), 0);
+        feedCountLabel.textContent = `${rows.length} ${state.feedTab === "top" ? "Top Wins" : "Bets"}`;
+        feedTotalLabel.textContent = `Pool: ${fmtInt(pool)} ${state.currency}`;
+
+        if (rows.length === 0) {
+          feedListEl.innerHTML = `<div style="padding:28px 12px;text-align:center;color:var(--muted);font-size:12px;">No records yet. Place a bet to start!</div>`;
+          return;
+        }
+
+        feedListEl.innerHTML = rows.map((r) => {
+          const won = r.cashedMult && r.payout > 0;
+          const cls = won ? "won" : (r.lost ? "lost" : "");
+          return `
+            <div class="feed-row ${cls}">
+              <span class="feed-player">${r.name}</span>
+              <span class="feed-mult">${won ? `${r.cashedMult.toFixed(2)}x` : (r.lost ? "LOST" : `${fmtInt(r.stake)}`)}</span>
+              <span class="feed-amt">${won ? `+${fmtInt(r.payout)} ${state.currency}` : `${fmtInt(r.stake)} ${state.currency}`}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.querySelectorAll(".feed-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".feed-tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.feedTab = btn.dataset.feed;
+          renderFeed();
+        });
+      });
+
+      // Dual Betting Panels UI
+      function buildPanels() {
+        betPanelsEl.innerHTML = "";
+        state.panels.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "bet-panel";
+          card.id = `panel-${p.id}`;
+          card.innerHTML = `
+            <div class="panel-header">
+              <div class="mode-tabs">
+                <button class="mode-tab ${p.tab === "bet" ? "active" : ""}" data-panel="${p.id}" data-tab="bet" type="button">Bet</button>
+                <button class="mode-tab ${p.tab === "auto" ? "active" : ""}" data-panel="${p.id}" data-tab="auto" type="button">Auto</button>
+              </div>
+              <span class="panel-tag">Panel ${p.id + 1}</span>
+            </div>
+            <div class="panel-body">
+              <div class="stake-col">
+                <div class="stepper">
+                  <button class="step-btn" data-step="-500" data-panel="${p.id}" type="button">−</button>
+                  <input class="stake-input" id="stakeInput-${p.id}" type="number" min="100" step="100" value="${p.stake}" />
+                  <button class="step-btn" data-step="500" data-panel="${p.id}" type="button">+</button>
+                </div>
+                <div class="presets-row">
+                  ${[500, 1000, 5000, 10000].map((v) => `<button class="preset-chip" data-preset="${v}" data-panel="${p.id}" type="button">${v.toLocaleString()}</button>`).join("")}
+                </div>
+              </div>
+              <button class="action-btn bet" id="actionBtn-${p.id}" type="button">
+                <span class="main-lbl">BET</span>
+                <span class="sub-lbl">${fmtInt(p.stake)} TZS</span>
+              </button>
+            </div>
+            <div class="auto-row ${p.tab === "auto" ? "" : "hidden"}" id="autoRow-${p.id}">
+              <label class="toggle-wrap">
+                <input type="checkbox" id="autoBetChk-${p.id}" ${p.autoBet ? "checked" : ""} />
+                Auto Bet
+              </label>
+              <label class="toggle-wrap">
+                <input type="checkbox" id="autoCashChk-${p.id}" ${p.autoCashout ? "checked" : ""} />
+                Auto Cashout
+              </label>
+              <div class="auto-mult-box">
+                <input class="auto-mult-input" id="autoTarget-${p.id}" type="number" min="1.05" step="0.1" value="${p.autoTarget.toFixed(2)}" />
+                <span style="color:var(--muted);font-weight:800;">x</span>
+              </div>
+            </div>
+          `;
+          betPanelsEl.appendChild(card);
+
+          card.querySelectorAll(".mode-tab").forEach((tabBtn) => {
+            tabBtn.addEventListener("click", () => {
+              p.tab = tabBtn.dataset.tab;
+              card.querySelectorAll(".mode-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === p.tab));
+              card.querySelector(`#autoRow-${p.id}`).classList.toggle("hidden", p.tab !== "auto");
+            });
+          });
+
+          const stakeInput = card.querySelector(`#stakeInput-${p.id}`);
+          stakeInput.addEventListener("change", () => {
+            p.stake = Math.max(100, Math.min(1000000, Math.round(Number(stakeInput.value) || 1000)));
+            stakeInput.value = p.stake;
+            updatePanelButtons();
+          });
+
+          card.querySelectorAll(".step-btn").forEach((sb) => {
+            sb.addEventListener("click", () => {
+              if (p.betState !== "IDLE") return;
+              sound.playClick();
+              p.stake = Math.max(100, p.stake + Number(sb.dataset.step));
+              stakeInput.value = p.stake;
+              updatePanelButtons();
+            });
+          });
+
+          card.querySelectorAll(".preset-chip").forEach((pc) => {
+            pc.addEventListener("click", () => {
+              if (p.betState !== "IDLE") return;
+              sound.playClick();
+              p.stake = Number(pc.dataset.preset);
+              stakeInput.value = p.stake;
+              updatePanelButtons();
+            });
+          });
+
+          card.querySelector(`#autoBetChk-${p.id}`).addEventListener("change", (e) => {
+            p.autoBet = e.target.checked;
+            if (p.autoBet && state.phase === "WAITING" && p.betState === "IDLE") {
+              placeBetOnPanel(p, true);
+            }
+          });
+          card.querySelector(`#autoCashChk-${p.id}`).addEventListener("change", (e) => {
+            p.autoCashout = e.target.checked;
+          });
+          card.querySelector(`#autoTarget-${p.id}`).addEventListener("change", (e) => {
+            p.autoTarget = Math.max(1.05, Number(e.target.value) || 2.0);
+            e.target.value = p.autoTarget.toFixed(2);
+          });
+
+          card.querySelector(`#actionBtn-${p.id}`).addEventListener("click", () => onPanelAction(p));
+        });
+        updatePanelButtons();
+      }
+
+      async function placeBetOnPanel(p, silent = false) {
+        if (p.betState !== "IDLE" || p.busy) return false;
+        const bState = window.WinPariBridge ? window.WinPariBridge.getState() : { signedIn: false, balance: state.balance };
+        if (!bState.signedIn) {
+          if (!silent) showToast("Please log in to stake real funds.");
+          if (window.WinPariBridge) window.WinPariBridge.openLogin();
+          p.autoBet = false;
+          const chk = document.getElementById(`autoBetChk-${p.id}`);
+          if (chk) chk.checked = false;
+          return false;
+        }
+        const amt = Math.max(state.minBet, Number(p.stake) || 0);
+        if (amt > state.balance) {
+          if (!silent) showToast("Insufficient balance — tap + Deposit");
+          p.autoBet = false;
+          const chk = document.getElementById(`autoBetChk-${p.id}`);
+          if (chk) chk.checked = false;
+          return false;
+        }
+        p.busy = true;
+        updatePanelButtons();
+        try {
+          const res = window.WinPariBridge
+            ? await window.WinPariBridge.debit("cg-aviator", "Aviator", amt)
+            : { ok: false, balance: state.balance, error: "Wallet unavailable" };
+          if (!res.ok) {
+            if (!silent && res.error) showToast(res.error);
+            p.autoBet = false;
+            const chk = document.getElementById(`autoBetChk-${p.id}`);
+            if (chk) chk.checked = false;
+            return false;
+          }
+          state.balance = res.balance;
+          p.placedStake = amt;
+          p.payout = 0;
+          p.cashedMult = 0;
+          p.betState = state.phase === "WAITING" ? "ACTIVE" : "QUEUED";
+          if (!silent) sound.playClick();
+          persistState();
+          renderHeader();
+          updatePanelButtons();
+          renderFeed();
+          return true;
+        } finally {
+          p.busy = false;
+          updatePanelButtons();
+        }
+      }
+
+      async function cancelBetOnPanel(p) {
+        if ((p.betState !== "ACTIVE" && p.betState !== "QUEUED") || p.busy) return;
+        if (state.phase === "FLYING" && p.betState === "ACTIVE") return;
+        const amt = p.placedStake;
+        p.busy = true;
+        updatePanelButtons();
+        try {
+          if (window.WinPariBridge && amt > 0) {
+            const res = await window.WinPariBridge.refund("cg-aviator", "Aviator", amt);
+            if (res.ok) state.balance = res.balance;
+          }
+          p.placedStake = 0;
+          p.betState = "IDLE";
+          sound.playClick();
+          persistState();
+          renderHeader();
+          updatePanelButtons();
+          renderFeed();
+        } finally {
+          p.busy = false;
+          updatePanelButtons();
+        }
+      }
+
+      function cashoutPanel(p) {
+        if (state.phase !== "FLYING" || p.betState !== "ACTIVE") return;
+        const m = Number(state.currentMult.toFixed(2));
+        const payout = Number((p.placedStake * m).toFixed(2));
+        const stakeVal = p.placedStake;
+        p.betState = "CASHED";
+        p.cashedMult = m;
+        p.payout = payout;
+        state.balance += payout;
+        sound.playCashout();
+
+        state.myBets.unshift({
+          nonce: state.nonce,
+          stake: stakeVal,
+          cashedMult: m,
+          payout
+        });
+        state.topWins.push({ name: "You", stake: stakeVal, cashedMult: m, payout });
+        persistState();
+        renderHeader();
+        updatePanelButtons();
+        renderFeed();
+        showToast(`Cashed out +${fmtMoney(payout)} ${state.currency} @ ${m.toFixed(2)}x`);
+        if (window.WinPariBridge) {
+          window.WinPariBridge.settle("cg-aviator", "Aviator", stakeVal, payout, "win", `Aviator @${m.toFixed(2)}x`).then((res) => {
+            if (res.ok) {
+              state.balance = res.balance;
+              renderHeader();
+            }
+          });
+        }
+      }
+
+      function onPanelAction(p) {
+        if (p.busy) return;
+        if (p.betState === "QUEUED") {
+          cancelBetOnPanel(p);
+        } else if (p.betState === "ACTIVE") {
+          if (state.phase === "WAITING") cancelBetOnPanel(p);
+          else if (state.phase === "FLYING") cashoutPanel(p);
+        } else {
+          placeBetOnPanel(p, false);
+        }
+      }
+
+      function updatePanelButtons() {
+        state.panels.forEach((p) => {
+          const btn = document.getElementById(`actionBtn-${p.id}`);
+          const input = document.getElementById(`stakeInput-${p.id}`);
+          if (!btn || !input) return;
+          const locked = p.betState !== "IDLE" || p.busy;
+          input.disabled = locked;
+          btn.disabled = p.busy;
+          btn.className = "action-btn";
+
+          if (p.betState === "QUEUED") {
+            btn.classList.add("cancel");
+            btn.innerHTML = `<span class="main-lbl">CANCEL</span><span class="sub-lbl">Next Round (${fmtInt(p.placedStake)} ${state.currency})</span>`;
+          } else if (p.betState === "ACTIVE" && state.phase === "WAITING") {
+            btn.classList.add("cancel");
+            btn.innerHTML = `<span class="main-lbl">CANCEL</span><span class="sub-lbl">${fmtInt(p.placedStake)} ${state.currency}</span>`;
+          } else if (p.betState === "ACTIVE" && state.phase === "FLYING") {
+            btn.classList.add("cashout");
+            const liveWin = p.placedStake * state.currentMult;
+            btn.innerHTML = `<span class="main-lbl">CASH OUT</span><span class="sub-lbl">${fmtMoney(liveWin)} ${state.currency}</span>`;
+          } else {
+            btn.classList.add("bet");
+            const hint = state.phase === "WAITING" ? `${fmtInt(p.stake)} ${state.currency}` : `NEXT ROUND · ${fmtInt(p.stake)}`;
+            btn.innerHTML = `<span class="main-lbl">${p.betState === "CASHED" ? "BET NEXT" : "BET"}</span><span class="sub-lbl">${hint}</span>`;
+          }
+        });
+      }
+
+      // Game Loop Phases
+      let waitingTransition = false;
+      async function beginWaitingPhase() {
+        if (waitingTransition) return;
+        waitingTransition = true;
+        try {
+          const seed = randomHex(32);
+          const hash = await sha256Hex(seed);
+          const res = await computeCrashPoint(seed, state.clientSeed, state.nonce);
+
+          state.serverSeed = seed;
+          state.serverHash = hash;
+          state.crashPoint = res.crashPoint;
+          state.phase = "WAITING";
+          state.phaseStart = performance.now();
+          state.currentMult = 1.00;
+          state.flyAwayProgress = 0;
+
+          document.getElementById("currentHashBox").textContent = state.serverHash;
+          spawnBots();
+
+          state.panels.forEach((p) => {
+            if (p.betState === "QUEUED") {
+              p.betState = "ACTIVE";
+            } else {
+              p.betState = "IDLE";
+              p.placedStake = 0;
+              p.cashedMult = 0;
+              p.payout = 0;
+              if (p.autoBet) {
+                placeBetOnPanel(p, true);
+              }
+            }
+          });
+
+          renderHeader();
+          updatePanelButtons();
+          renderFeed();
+        } finally {
+          waitingTransition = false;
+        }
+      }
+
+      function beginFlyingPhase(nowMs) {
+        state.phase = "FLYING";
+        state.phaseStart = typeof nowMs === "number" ? nowMs : performance.now();
+        state.currentMult = 1.00;
+        sound.startEngine();
+        updatePanelButtons();
+      }
+
+      function beginCrashedPhase(nowMs) {
+        state.phase = "CRASHED";
+        state.phaseStart = typeof nowMs === "number" ? nowMs : performance.now();
+        state.currentMult = state.crashPoint;
+        sound.playFlewAway();
+
+        state.bots.forEach((b) => {
+          if (!b.cashedMult) b.lost = true;
+        });
+
+        state.panels.forEach((p) => {
+          if (p.betState === "ACTIVE") {
+            const lostStake = p.placedStake;
+            state.myBets.unshift({
+              nonce: state.nonce,
+              stake: lostStake,
+              cashedMult: 0,
+              payout: 0
+            });
+            p.betState = "IDLE";
+            p.placedStake = 0;
+            if (window.WinPariBridge && lostStake > 0) {
+              window.WinPariBridge.settle("cg-aviator", "Aviator", lostStake, 0, "loss", `Crashed @${state.crashPoint.toFixed(2)}x`);
+            }
+          }
+        });
+
+        const record = {
+          nonce: state.nonce,
+          crashPoint: state.crashPoint,
+          serverSeed: state.serverSeed,
+          serverHash: state.serverHash,
+          clientSeed: state.clientSeed
+        };
+        state.history.unshift(record);
+        state.history = state.history.slice(0, 20);
+        state.nonce += 1;
+
+        persistState();
+        renderHeader();
+        renderHistory();
+        renderPastSeeds();
+        updatePanelButtons();
+        renderFeed();
+      }
+
+      // Canvas Drawing
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function drawAircraft(x, y, angleRad, nowSec) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angleRad);
+
+        // Glowing engine exhaust
+        const flameLen = 18 + Math.sin(nowSec * 36) * 5;
+        const exhaust = ctx.createLinearGradient(-flameLen - 16, 0, -14, 0);
+        exhaust.addColorStop(0, "rgba(225, 29, 72, 0)");
+        exhaust.addColorStop(0.6, "rgba(251, 146, 60, 0.7)");
+        exhaust.addColorStop(1, "#fef08a");
+        ctx.fillStyle = exhaust;
+        ctx.beginPath();
+        ctx.moveTo(-14, -4);
+        ctx.lineTo(-14 - flameLen, 0);
+        ctx.lineTo(-14, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tail wing
+        ctx.fillStyle = "#9f1239";
+        ctx.beginPath();
+        ctx.moveTo(-16, -2);
+        ctx.lineTo(-24, -14);
+        ctx.lineTo(-10, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Fuselage
+        const bodyGrad = ctx.createLinearGradient(-20, -10, 24, 10);
+        bodyGrad.addColorStop(0, "#be123c");
+        bodyGrad.addColorStop(0.5, "#e11d48");
+        bodyGrad.addColorStop(1, "#fb7185");
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(-18, 4);
+        ctx.quadraticCurveTo(-8, -9, 18, -3);
+        ctx.lineTo(26, 1);
+        ctx.quadraticCurveTo(10, 8, -18, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cockpit glass
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath();
+        ctx.ellipse(7, -3.5, 6.5, 3, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spinning propeller blur
+        const propH = 8 + Math.abs(Math.sin(nowSec * 55)) * 7;
+        ctx.strokeStyle = "rgba(255,255,255,0.8)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(26, -propH);
+        ctx.lineTo(26, propH);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function renderCanvas(nowMs) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const nowSec = nowMs / 1000;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Deep background + rotating radial sunburst
+        ctx.fillStyle = "#0b0e14";
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w * 0.12;
+        const cy = h * 0.88;
+        const radius = Math.hypot(w, h) * 1.25;
+        const rays = 18;
+        const rotOffset = nowSec * 0.14;
+        ctx.save();
+        for (let i = 0; i < rays; i++) {
+          if (i % 2 === 0) {
+            const a0 = rotOffset + (i * Math.PI * 2) / rays;
+            const a1 = a0 + (Math.PI * 2) / rays;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, radius, a0, a1);
+            ctx.closePath();
+            ctx.fillStyle = state.phase === "CRASHED"
+              ? "rgba(225, 29, 72, 0.04)"
+              : "rgba(225, 29, 72, 0.055)";
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Ambient glow behind center
+        const glow = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.52);
+        glow.addColorStop(0, state.phase === "CRASHED" ? "rgba(225, 29, 72, 0.22)" : "rgba(225, 29, 72, 0.12)");
+        glow.addColorStop(1, "rgba(11, 14, 20, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Dynamic Grid Axes
+        const padL = 36;
+        const padB = 26;
+        const padT = 36;
+        const padR = 24;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, h - padB);
+        ctx.lineTo(w - padR, h - padB);
+        ctx.stroke();
+
+        // Axis ticks
+        const xTicks = 6;
+        const yTicks = 4;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
+        ctx.font = "600 10px system-ui, sans-serif";
+        for (let i = 1; i <= xTicks; i++) {
+          const tx = padL + ((w - padL - padR) * i) / xTicks;
+          ctx.beginPath();
+          ctx.moveTo(tx, padT);
+          ctx.lineTo(tx, h - padB);
+          ctx.strokeStyle = "rgba(255,255,255,0.035)";
+          ctx.stroke();
+          ctx.fillText(`${i * 2}s`, tx - 6, h - 9);
+        }
+        for (let j = 1; j <= yTicks; j++) {
+          const ty = h - padB - ((h - padB - padT) * j) / yTicks;
+          ctx.beginPath();
+          ctx.moveTo(padL, ty);
+          ctx.lineTo(w - padR, ty);
+          ctx.strokeStyle = "rgba(255,255,255,0.035)";
+          ctx.stroke();
+        }
+
+        // Exponential Flight Curve + Plane
+        if (state.phase === "FLYING" || state.phase === "CRASHED") {
+          const elapsed = state.phase === "FLYING"
+            ? Math.max(0, (nowMs - state.phaseStart) / 1000)
+            : Math.max(0, Math.log(Math.max(1.01, state.crashPoint)) / 0.065);
+
+          const norm = Math.max(0, Math.min(1, 1 - Math.exp(-elapsed * 0.24)));
+          const hoverY = state.phase === "FLYING" ? Math.sin(nowSec * 3.1) * 6 * norm : 0;
+          const flyOffX = state.phase === "CRASHED" ? state.flyAwayProgress * w * 0.55 : 0;
+          const flyOffY = state.phase === "CRASHED" ? -state.flyAwayProgress * h * 0.45 : 0;
+
+          const startX = padL;
+          const startY = h - padB;
+          const endX = startX + (w - padL - padR - 42) * Math.max(0.05, norm);
+          const endY = startY - (h - padB - padT - 26) * Math.pow(norm, 0.85) + hoverY;
+
+          const ctrlX = startX + (endX - startX) * 0.58;
+          const ctrlY = startY - (startY - endY) * 0.16;
+
+          if (state.phase === "FLYING") {
+            const fillGrad = ctx.createLinearGradient(0, endY, 0, startY);
+            fillGrad.addColorStop(0, "rgba(225, 29, 72, 0.42)");
+            fillGrad.addColorStop(1, "rgba(225, 29, 72, 0.02)");
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+            ctx.lineTo(endX, startY);
+            ctx.closePath();
+            ctx.fillStyle = fillGrad;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+            ctx.strokeStyle = "#e11d48";
+            ctx.lineWidth = 4;
+            ctx.shadowColor = "rgba(225, 29, 72, 0.85)";
+            ctx.shadowBlur = 12;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          }
+
+          // Plane tip tangent angle
+          const dx = endX - ctrlX;
+          const dy = endY - ctrlY;
+          const angle = Math.atan2(dy, dx);
+          drawAircraft(endX + flyOffX, endY + flyOffY, angle, nowSec);
+        } else {
+          // Idle plane parked on runway start
+          drawAircraft(padL + 24, h - padB - 12, -0.06, nowSec);
+        }
+      }
+
+      let lastOverlayKey = "";
+      function renderStageOverlay(nowMs) {
+        if (state.phase === "WAITING") {
+          const left = Math.max(0, WAITING_MS - Math.max(0, nowMs - state.phaseStart));
+          const pct = (left / WAITING_MS) * 100;
+          const secStr = (left / 1000).toFixed(1);
+          if (lastOverlayKey !== "WAITING") {
+            lastOverlayKey = "WAITING";
+            stageOverlay.innerHTML = `
+              <div class="wait-box">
+                <div class="wait-title">WAITING FOR NEXT ROUND...</div>
+                <div class="wait-seconds" id="waitSecNum">${secStr}s</div>
+                <div class="progress-track"><div class="progress-fill" id="waitBarFill"></div></div>
+              </div>
+            `;
+          } else {
+            const s = document.getElementById("waitSecNum");
+            const b = document.getElementById("waitBarFill");
+            if (s) s.textContent = `${secStr}s`;
+            if (b) b.style.width = `${pct}%`;
+          }
+        } else if (state.phase === "FLYING") {
+          const activePanel = state.panels.find((p) => p.betState === "ACTIVE");
+          const cashedPanel = state.panels.find((p) => p.betState === "CASHED");
+          const multStr = `${state.currentMult.toFixed(2)}x`;
+          const badge = cashedPanel
+            ? `<div class="cashed-toast-pill">Cashed @ ${cashedPanel.cashedMult.toFixed(2)}x (+${fmtMoney(cashedPanel.payout)} ${state.currency})</div>`
+            : activePanel
+              ? `<div class="cashed-toast-pill" style="background:rgba(34,197,94,0.18);border-color:rgba(34,197,94,0.5);color:#86efac;">Live Payout: ${fmtMoney(activePanel.placedStake * state.currentMult)} ${state.currency}</div>`
+              : "";
+          const key = `FLYING-${Boolean(cashedPanel)}-${Boolean(activePanel)}`;
+          if (lastOverlayKey !== key) {
+            lastOverlayKey = key;
+            stageOverlay.innerHTML = `
+              <div class="multiplier-display ${cashedPanel ? "cashed" : ""}" id="multText">${multStr}</div>
+              <div id="cashedBadgeSlot">${badge}</div>
+            `;
+          } else {
+            const mt = document.getElementById("multText");
+            const cs = document.getElementById("cashedBadgeSlot");
+            if (mt) mt.textContent = multStr;
+            if (cs) cs.innerHTML = badge;
+          }
+        } else {
+          const key = `CRASHED-${state.crashPoint}`;
+          if (lastOverlayKey !== key) {
+            lastOverlayKey = key;
+            stageOverlay.innerHTML = `
+              <div class="flew-banner">FLEW AWAY!</div>
+              <div class="multiplier-display crashed">${state.crashPoint.toFixed(2)}x</div>
+            `;
+          }
+        }
+      }
+
+      // 60 FPS Loop
+      function tick(nowMs) {
+        try {
+          if (state.phase === "WAITING") {
+            if (nowMs - state.phaseStart >= WAITING_MS) {
+              beginFlyingPhase(nowMs);
+            }
+          } else if (state.phase === "FLYING") {
+            const elapsedSec = Math.max(0, (nowMs - state.phaseStart) / 1000);
+            const m = Math.max(1.0, Math.exp(0.065 * elapsedSec));
+            if (m >= state.crashPoint) {
+              beginCrashedPhase(nowMs);
+            } else {
+              state.currentMult = m;
+              sound.updateEngine(m);
+
+              // Auto-cashout checks
+              state.panels.forEach((p) => {
+                if (p.betState === "ACTIVE" && p.autoCashout && m >= p.autoTarget) {
+                  cashoutPanel(p);
+                }
+              });
+
+              // Dynamic bot cashouts
+              let botChanged = false;
+              state.bots.forEach((b) => {
+                if (!b.cashedMult && m >= b.target) {
+                  b.cashedMult = b.target;
+                  b.payout = Number((b.stake * b.target).toFixed(2));
+                  state.topWins.push({ name: b.name, stake: b.stake, cashedMult: b.target, payout: b.payout });
+                  botChanged = true;
+                }
+              });
+              if (botChanged) renderFeed();
+              updatePanelButtons();
+            }
+          } else if (state.phase === "CRASHED") {
+            const elapsedCrash = Math.max(0, nowMs - state.phaseStart);
+            state.flyAwayProgress = Math.min(1.5, elapsedCrash / 850);
+            if (elapsedCrash >= CRASHED_MS && !waitingTransition) {
+              beginWaitingPhase().catch(() => {});
+            }
+          }
+
+          renderCanvas(nowMs);
+          renderStageOverlay(nowMs);
+        } catch (err) {
+          console.error("Aviator tick error:", err);
+        } finally {
+          requestAnimationFrame(tick);
+        }
+      }
+
+      // Provably Fair Modal
+      function renderPastSeeds() {
+        const list = document.getElementById("pastSeedsList");
+        list.innerHTML = state.history.slice(0, 12).map((h, i) => `
+          <div class="seed-row" data-idx="${i}">
+            <span>Round #${h.nonce}</span>
+            <strong style="color:${h.crashPoint >= 2 ? "#4ade80" : "#38bdf8"}">${h.crashPoint.toFixed(2)}x</strong>
+            <span style="color:var(--muted);font-family:monospace;">${h.serverSeed.slice(0, 14)}…</span>
+          </div>
+        `).join("");
+        list.querySelectorAll(".seed-row").forEach((el) => {
+          el.addEventListener("click", () => {
+            const item = state.history[Number(el.dataset.idx)];
+            fillVerifier(item);
+          });
+        });
+      }
+
+      function fillVerifier(item) {
+        if (!item) return;
+        document.getElementById("verifyServerSeed").value = item.serverSeed;
+        document.getElementById("verifyClientSeed").value = item.clientSeed;
+        document.getElementById("verifyNonce").value = item.nonce;
+        document.getElementById("verifyResult").classList.remove("visible");
+      }
+
+      function openFairModal(roundToInspect = null) {
+        sound.playClick();
+        document.getElementById("currentHashBox").textContent = state.serverHash;
+        document.getElementById("clientSeedInput").value = state.clientSeed;
+        renderPastSeeds();
+        fillVerifier(roundToInspect || state.history[0]);
+        fairModal.classList.add("open");
+      }
+
+      fairBtn.addEventListener("click", () => openFairModal(null));
+      closeFairBtn.addEventListener("click", () => fairModal.classList.remove("open"));
+      fairModal.addEventListener("click", (e) => {
+        if (e.target === fairModal) fairModal.classList.remove("open");
+      });
+
+      document.getElementById("saveClientSeedBtn").addEventListener("click", () => {
+        const val = document.getElementById("clientSeedInput").value.trim();
+        if (!val) return;
+        state.clientSeed = val;
+        localStorage.setItem(STORAGE_KEYS.clientSeed, val);
+        sound.playClick();
+        showToast("Client seed saved for upcoming rounds!");
+      });
+
+      document.getElementById("runVerifyBtn").addEventListener("click", async () => {
+        const sSeed = document.getElementById("verifyServerSeed").value.trim();
+        const cSeed = document.getElementById("verifyClientSeed").value.trim();
+        const nonce = Number(document.getElementById("verifyNonce").value) || 1;
+        if (!sSeed || !cSeed) {
+          showToast("Enter Server Seed and Client Seed to verify");
+          return;
+        }
+        const sha = await sha256Hex(sSeed);
+        const { crashPoint, hmacHex } = await computeCrashPoint(sSeed, cSeed, nonce);
+        const out = document.getElementById("verifyResult");
+        out.innerHTML = `
+          <div><strong>SHA-256(serverSeed):</strong> ${sha}</div>
+          <div><strong>HMAC-SHA256:</strong> ${hmacHex}</div>
+          <div style="margin-top:4px;color:#4ade80;"><strong>Verified Crash Multiplier:</strong> ${crashPoint.toFixed(2)}x</div>
+        `;
+        out.classList.add("visible");
+        sound.playClick();
+      });
+
+      // Init
+      buildPanels();
+      renderHeader();
+      renderHistory();
+      beginWaitingPhase()
+        .catch(() => {})
+        .finally(() => {
+          requestAnimationFrame(tick);
+        });
+    })();
+  </script>
+</body>
+</html>

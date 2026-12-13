@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WinPari Casino — VIP HTML5 Lobby</title>
+  <script src="/assets/winpari-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #090c12;
+      --card: #131824;
+      --border: rgba(255, 255, 255, 0.08);
+      --gold: #f59e0b;
+      --gold-hi: #fbbf24;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at 50% -10%, rgba(245, 158, 11, 0.14), transparent 45%), #090c12;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    .header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 18, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1180px; margin: 0 auto; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .logo-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #090c12; font-weight: 950; font-size: 15px; display: grid; place-items: center;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+    .logo-text { font-size: 17px; font-weight: 950; letter-spacing: 0.08em; }
+    .logo-gold { background: linear-gradient(90deg, #fef3c7, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .logo-em { color: var(--emerald); }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .wallet-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px; padding: 5px 10px;
+    }
+    .wallet-amt { font-size: 13.5px; font-weight: 900; color: #ecfdf5; font-variant-numeric: tabular-nums; }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 10px; padding: 7px 11px; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; transition: transform 0.1s, border-color 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-dep { background: linear-gradient(135deg, #10b981, #059669); color: #052e16; border: none; }
+    .btn-back { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1c1917; border: none; display: none; }
+    .btn-back.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 14px; }
+    .lobby-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .pills { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .pill {
+      padding: 7px 13px; border-radius: 999px; font-size: 11px; font-weight: 900;
+      letter-spacing: 0.06em; cursor: pointer; white-space: nowrap;
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    }
+    .pill.active {
+      background: linear-gradient(135deg, #fbbf24, #d97706); color: #090c12; border-color: #fde68a;
+    }
+    .search-input {
+      width: 240px; max-width: 100%;
+      background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+      padding: 8px 12px; color: var(--text); font-size: 12.5px; font-weight: 600; outline: none;
+    }
+    .search-input:focus { border-color: rgba(251, 191, 36, 0.55); }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+      display: flex; flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(251, 191, 36, 0.45);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .art-box { position: relative; aspect-ratio: 16/10; width: 100%; overflow: hidden; background: #07090e; }
+    .art-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ribbon {
+      position: absolute; top: 9px; left: 9px;
+      padding: 3px 8px; border-radius: 6px; font-size: 9.5px; font-weight: 900; letter-spacing: 0.06em;
+    }
+    .rib-hot { background: linear-gradient(135deg, #ef4444, #f97316); color: #fff; }
+    .rib-pop { background: linear-gradient(135deg, #6366f1, #3b82f6); color: #fff; }
+    .rib-new { background: linear-gradient(135deg, #06b6d4, #84cc16); color: #042f2e; }
+    .rib-all { background: linear-gradient(135deg, #10b981, #fbbf24); color: #042f2e; }
+    .rib-slots { background: rgba(15, 23, 42, 0.85); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .rtp-pill {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(9, 12, 18, 0.86); border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+    }
+    .card-body { padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 900; color: #f8fafc; }
+    .card-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .play-chip {
+      padding: 6px 11px; border-radius: 9px; font-size: 11px; font-weight: 900;
+      background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);
+      white-space: nowrap;
+    }
+
+    .stage-wrap { display: none; width: 100%; height: calc(100vh - 82px); min-height: 620px; }
+    .stage-wrap.show { display: block; }
+    .stage-frame {
+      width: 100%; height: 100%; border: 1px solid var(--border);
+      border-radius: 16px; background: #090c12;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 7, 12, 0.82);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 380px; background: var(--card);
+      border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .topup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo-wrap">
+        <button class="btn btn-back" id="btnBack">← Back to Lobby</button>
+        <img src="/assets/img_winpari_logo.png" alt="WinPari" style="width:34px;height:34px;border-radius:10px;object-fit:cover;border:1px solid rgba(251,191,36,0.45);" referrerpolicy="no-referrer" />
+        <div class="logo-text">
+          <span class="logo-gold">WINPARI</span> <span class="logo-em">CASINO</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="wallet-box">
+          <span class="wallet-amt" id="walletText">0.00 TZS</span>
+          <button class="btn btn-dep" id="btnDeposit">+ Deposit</button>
+        </div>
+        <button class="btn" id="btnSound">Sound: ON</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="lobbyView">
+      <div class="lobby-controls">
+        <div class="pills" id="catPills">
+          <button class="pill active" data-cat="ALL">ALL</button>
+          <button class="pill" data-cat="HOT">HOT</button>
+          <button class="pill" data-cat="POPULAR">POPULAR</button>
+          <button class="pill" data-cat="NEW">NEW</button>
+          <button class="pill" data-cat="SLOTS">SLOTS</button>
+          <button class="pill" data-cat="TABLE">TABLE</button>
+          <button class="pill" data-cat="CRASH">CRASH</button>
+        </div>
+        <input class="search-input" id="searchInput" placeholder="Search VIP games..." />
+      </div>
+      <div class="grid" id="gamesGrid"></div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <iframe class="stage-frame" id="gameFrame" allow="autoplay"></iframe>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const SOUND_KEY = 'winpari_casino_sound_v1';
+      const bridge = window.WinPariBridge;
+
+      const GAMES = [
+        {
+          id: 'golden777', title: 'Golden 777', sub: 'Classic 3x3 Stepper • 5 Lines',
+          cat: 'SLOTS', tags: ['ALL', 'SLOTS'], ribbon: 'SLOTS', ribCls: 'rib-slots', rtp: '96.8% RTP', file: 'golden777.html',
+          img: '/assets/img_casino_golden7.jpg'
+        },
+        {
+          id: 'fruit-fiesta', title: 'Fruit Fiesta', sub: '5x3 Cascading Fever Slot',
+          cat: 'SLOTS', tags: ['ALL', 'SLOTS'], ribbon: 'SLOTS', ribCls: 'rib-slots', rtp: '96.5% RTP', file: 'fruit-fiesta.html',
+          img: '/assets/img_casino_fruits.jpg'
+        },
+        {
+          id: 'safari-lion', title: 'Safari Lion', sub: '1,024 Ways • Expanding Wilds',
+          cat: 'HOT', tags: ['ALL', 'HOT', 'SLOTS'], ribbon: 'HOT', ribCls: 'rib-hot', rtp: '96.4% RTP', file: 'safari-lion.html',
+          img: '/assets/img_casino_lion.jpg'
+        },
+        {
+          id: 'royal-roulette', title: 'Royal Roulette', sub: 'Single Zero + French Racetrack',
+          cat: 'POPULAR', tags: ['ALL', 'POPULAR', 'TABLE'], ribbon: 'POPULAR', ribCls: 'rib-pop', rtp: '97.3% RTP', file: 'royal-roulette.html',
+          img: '/assets/img_casino_roulette.jpg'
+        },
+        {
+          id: 'vip-blackjack', title: 'VIP Blackjack', sub: '6-Deck Shoe • Perfect Pairs & 21+3',
+          cat: 'ALL', tags: ['ALL', 'TABLE'], ribbon: 'ALL', ribCls: 'rib-all', rtp: '99.5% RTP', file: 'vip-blackjack.html',
+          img: '/assets/img_casino_blackjack.jpg'
+        },
+        {
+          id: 'lucky-wheel', title: 'Lucky Wheel', sub: '16-Segment 25x Mega Wheel',
+          cat: 'NEW', tags: ['ALL', 'NEW', 'TABLE'], ribbon: 'NEW', ribCls: 'rib-new', rtp: '96.0% RTP', file: 'lucky-wheel.html',
+          img: '/assets/img_casino_wheel.jpg'
+        },
+        {
+          id: 'jetx', title: 'JetX', sub: 'HTML5 Space Crash • Dual Bets',
+          cat: 'CRASH', tags: ['ALL', 'HOT', 'CRASH'], ribbon: 'HOT', ribCls: 'rib-hot', rtp: '97.0% RTP', file: 'jetx.html',
+          img: '/assets/img_casino_jetx.jpg'
+        },
+        {
+          id: 'aviator', title: 'Aviator', sub: 'HTML5 Crash Arcade',
+          cat: 'CRASH', tags: ['ALL', 'POPULAR', 'CRASH'], ribbon: 'POPULAR', ribCls: 'rib-pop', rtp: '97.0% RTP', file: 'aviator.html',
+          img: '/assets/img_casino_aviator.jpg'
+        }
+      ];
+
+      let wallet = bridge ? bridge.getState().balance : 0;
+      let currency = bridge ? bridge.getState().currency : 'TZS';
+      let soundOn = localStorage.getItem(SOUND_KEY) !== 'false';
+      let activeCat = 'ALL';
+      let searchTerm = '';
+
+      const syncWallet = () => {
+        document.getElementById('walletText').textContent =
+          wallet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + currency;
+      };
+      const syncSound = () => {
+        localStorage.setItem(SOUND_KEY, soundOn ? 'true' : 'false');
+        document.getElementById('btnSound').textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+        const frame = document.getElementById('gameFrame');
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'winpari-sound', enabled: soundOn }, '*');
+        }
+      };
+
+      if (bridge) {
+        bridge.onSync((st) => {
+          wallet = st.balance;
+          currency = st.currency || 'TZS';
+          document.getElementById('btnDeposit').textContent = st.signedIn ? '+ Deposit' : 'Login';
+          syncWallet();
+          const frame = document.getElementById('gameFrame');
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'winpari-wallet-sync', ...st }, '*');
+          }
+        });
+      }
+
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || typeof d !== 'object' || ev.source === window.parent) return;
+        if (window.parent && window.parent !== window && String(d.type || '').startsWith('winpari-')) {
+          window.parent.postMessage(d, '*');
+        }
+      });
+
+      function renderGrid() {
+        const grid = document.getElementById('gamesGrid');
+        const q = searchTerm.trim().toLowerCase();
+        const items = GAMES.filter(g => {
+          const catOk = activeCat === 'ALL' || g.tags.includes(activeCat);
+          const qOk = !q || g.title.toLowerCase().includes(q) || g.sub.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+        grid.innerHTML = '';
+        items.forEach(g => {
+          const el = document.createElement('div');
+          el.className = 'card';
+          el.innerHTML = `
+            <div class="art-box">
+              <img src="${g.img}" alt="${g.title}" referrerpolicy="no-referrer" />
+              <span class="ribbon ${g.ribCls}">${g.ribbon}</span>
+              <span class="rtp-pill">${g.rtp}</span>
+            </div>
+            <div class="card-body">
+              <div>
+                <div class="card-title">${g.title}</div>
+                <div class="card-sub">${g.sub}</div>
+              </div>
+              <span class="play-chip">PLAY</span>
+            </div>
+          `;
+          el.addEventListener('click', () => openGame(g));
+          grid.appendChild(el);
+        });
+      }
+
+      function openGame(g) {
+        document.getElementById('lobbyView').style.display = 'none';
+        document.getElementById('stageWrap').classList.add('show');
+        document.getElementById('btnBack').classList.add('show');
+        const frame = document.getElementById('gameFrame');
+        frame.src = `/assets/${g.file}`;
+        frame.onload = () => {
+          frame.contentWindow?.postMessage({ type: 'winpari-sound', enabled: soundOn }, '*');
+          if (bridge) {
+            frame.contentWindow?.postMessage({ type: 'winpari-wallet-sync', ...bridge.getState() }, '*');
+          }
+        };
+      }
+
+      document.getElementById('btnBack').addEventListener('click', () => {
+        document.getElementById('gameFrame').src = 'about:blank';
+        document.getElementById('stageWrap').classList.remove('show');
+        document.getElementById('btnBack').classList.remove('show');
+        document.getElementById('lobbyView').style.display = 'block';
+        if (bridge) bridge.requestSync();
+        syncWallet();
+      });
+
+      document.querySelectorAll('.pill').forEach(p => {
+        p.addEventListener('click', () => {
+          document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+          p.classList.add('active');
+          activeCat = p.dataset.cat;
+          renderGrid();
+        });
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        searchTerm = e.target.value;
+        renderGrid();
+      });
+
+      document.getElementById('btnSound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        syncSound();
+      });
+
+      document.getElementById('btnDeposit').addEventListener('click', () => {
+        if (bridge) bridge.openDeposit();
+      });
+
+      syncWallet();
+      syncSound();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>

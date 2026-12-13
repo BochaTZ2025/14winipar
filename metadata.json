@@ -1,0 +1,6 @@
+{
+  "name": "WinPari",
+  "description": "WinPari worldwide sportsbook, live odds, betslip, Aviator, and multi-currency casino games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

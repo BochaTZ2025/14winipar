@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VIP Blackjack — 6-Deck High-RTP Table</title>
+  <script src="/assets/winpari-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #050c09;
+      --baize: #07261e;
+      --baize-light: #0d3d30;
+      --gold: #fbbf24;
+      --gold-dim: #b45309;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --border: rgba(251, 191, 36, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at 50% 10%, #0d3d30 0%, #04100d 72%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    .app {
+      max-width: 1080px; margin: 0 auto; padding: 10px 12px 24px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: rgba(7, 17, 14, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 9px 12px;
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .emblem {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #fde68a, #d97706);
+      color: #1c1917; font-weight: 900; display: grid; place-items: center; font-size: 15px;
+      box-shadow: 0 0 18px rgba(251,191,36,0.35);
+    }
+    .title-group h1 {
+      margin: 0; font-size: 15px; font-weight: 900; letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #fef3c7, #fbbf24);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .badges { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+    .badge { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .badge-vip { background: rgba(251,191,36,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.4); }
+    .badge-rtp { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.38); }
+    .controls-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .wallet-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(6, 44, 34, 0.78); border: 1px solid rgba(16, 185, 129, 0.42);
+      border-radius: 10px; padding: 5px 10px;
+    }
+    .wallet-lbl { font-size: 9px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .wallet-val { font-size: 13.5px; font-weight: 900; color: #ecfdf5; font-variant-numeric: tabular-nums; }
+    .btn-mini {
+      background: rgba(255,255,255,0.07); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 9px;
+      padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .btn-mini.active { background: rgba(251,191,36,0.22); border-color: #fbbf24; color: #fde68a; }
+    .btn-topup { background: linear-gradient(135deg, #10b981, #059669); color: #052e16; border: none; }
+
+    .table-felt {
+      position: relative;
+      background: radial-gradient(ellipse at 50% 25%, #0e4637 0%, #062119 72%, #031510 100%);
+      border: 3px solid #522911;
+      outline: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 22px; padding: 14px;
+      box-shadow: inset 0 0 60px rgba(0,0,0,0.65), 0 14px 36px rgba(0,0,0,0.5);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .shoe-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11px; font-weight: 800; color: #cbd5e1;
+      background: rgba(0,0,0,0.3); padding: 7px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .shoe-meter { width: 120px; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .shoe-fill { height: 100%; background: linear-gradient(90deg, #10b981, #fbbf24); transition: width 0.3s; }
+    .seat-count-row { display: flex; align-items: center; gap: 6px; }
+    .seat-pill {
+      padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); color: #e2e8f0;
+    }
+    .seat-pill.active { background: #fbbf24; color: #1c1917; border-color: #fde68a; }
+
+    .dealer-zone {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      min-height: 126px;
+    }
+    .zone-label { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #fde68a; display: flex; align-items: center; gap: 8px; }
+    .score-pill {
+      background: rgba(0,0,0,0.55); border: 1px solid rgba(251,191,36,0.4);
+      color: #fff; font-size: 12px; font-weight: 900; padding: 2px 9px; border-radius: 99px;
+    }
+    .table-inscription {
+      text-align: center; font-size: 10.5px; font-weight: 900; letter-spacing: 0.14em;
+      color: rgba(251, 191, 36, 0.42); text-transform: uppercase;
+      border-top: 1px dashed rgba(251, 191, 36, 0.18);
+      border-bottom: 1px dashed rgba(251, 191, 36, 0.18);
+      padding: 6px 0;
+    }
+
+    .cards-row {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 92px; padding-left: 18px;
+    }
+    .card {
+      width: 64px; height: 90px; border-radius: 8px;
+      background: #ffffff; color: #0f172a;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      margin-left: -18px;
+      position: relative;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 5px 6px;
+      font-weight: 900;
+      animation: dealSlide 0.26s ease-out;
+      transition: transform 0.22s;
+    }
+    @keyframes dealSlide {
+      from { opacity: 0; transform: translate(34px, -28px) scale(0.82); }
+      to { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+    .card.red { color: #dc2626; }
+    .card.hidden-card {
+      background: repeating-linear-gradient(45deg, #1e293b, #1e293b 6px, #334155 6px, #334155 12px);
+      border: 2px solid #fbbf24;
+      color: transparent;
+    }
+    .card.hidden-card::after {
+      content: "WP"; position: absolute; inset: 0; display: grid; place-items: center;
+      color: rgba(251,191,36,0.75); font-size: 15px; font-weight: 900; letter-spacing: 0.1em;
+    }
+    .card-top { font-size: 13px; line-height: 1; display: flex; flex-direction: column; align-items: flex-start; }
+    .card-center { font-size: 24px; align-self: center; line-height: 1; }
+    .card-bot { font-size: 11px; line-height: 1; align-self: flex-end; transform: rotate(180deg); }
+
+    .seats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+    }
+    .seat-box {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .seat-box.active-turn {
+      border-color: #fbbf24;
+      box-shadow: 0 0 22px rgba(251,191,36,0.32);
+    }
+    .seat-head { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 900; }
+    .bet-circles { display: flex; align-items: center; gap: 10px; justify-content: center; }
+    .spot-circle {
+      width: 58px; height: 58px; border-radius: 50%;
+      border: 2px dashed rgba(251, 191, 36, 0.55);
+      background: rgba(6, 44, 34, 0.72);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 9px; font-weight: 800; color: #fde68a; text-align: center;
+      transition: transform 0.1s;
+    }
+    .spot-circle.side { width: 46px; height: 46px; border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; font-size: 8px; }
+    .spot-circle:active { transform: scale(0.94); }
+    .spot-amt { font-size: 10.5px; font-weight: 900; color: #fff; margin-top: 2px; }
+
+    .hands-split-wrap { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; }
+    .hand-block {
+      width: 100%; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 6px; border-radius: 10px;
+    }
+    .hand-block.curr { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.45); }
+    .outcome-tag {
+      font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 7px; letter-spacing: 0.04em;
+    }
+    .out-win { background: rgba(16,185,129,0.22); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
+    .out-lose { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .out-push { background: rgba(148,163,184,0.2); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.4); }
+
+    .hint-bar {
+      text-align: center; font-size: 11.5px; font-weight: 800; color: #bae6fd;
+      background: rgba(14, 116, 144, 0.22); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px; padding: 6px 10px; display: none;
+    }
+    .hint-bar.show { display: block; }
+
+    .controls-panel {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: rgba(7, 17, 14, 0.9); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 12px;
+    }
+    .chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .chip-btn {
+      width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+      font-size: 10px; font-weight: 900; color: #fff;
+      border: 3px dashed rgba(255,255,255,0.72);
+      display: grid; place-items: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    }
+    .chip-btn.active { transform: translateY(-4px) scale(1.09); box-shadow: 0 0 0 2px #fbbf24; }
+    .c500 { background: #dc2626; }
+    .c1k { background: #2563eb; }
+    .c25k { background: #059669; }
+    .c5k { background: #7c3aed; }
+    .c10k { background: #b45309; }
+
+    .actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .act-btn {
+      padding: 10px 14px; border-radius: 10px; font-size: 11.5px; font-weight: 900;
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.09); color: #fff;
+      cursor: pointer; text-transform: uppercase;
+    }
+    .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .act-hit { background: linear-gradient(135deg, #10b981, #059669); color: #052e16; border: none; }
+    .act-stand { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1917; border: none; }
+    .act-dbl { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none; }
+    .act-split { background: linear-gradient(135deg, #a855f7, #7e22ce); border: none; }
+    .deal-btn {
+      padding: 11px 22px; border-radius: 11px; font-size: 13px; font-weight: 900;
+      border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em;
+      background: linear-gradient(135deg, #fde68a, #f59e0b); color: #1c1917;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+    .deal-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .ins-banner {
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(251, 191, 36, 0.5);
+      border-radius: 12px; padding: 10px 14px;
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .ins-banner.show { display: flex; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 12, 0.8);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 480px; background: #0f172a;
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal h3 { margin: 0; font-size: 15px; color: #fde68a; }
+    .pf-field { background: #020617; border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; padding: 8px 10px; font-size: 11px; word-break: break-all; color: #cbd5e1; }
+    .pf-input { width: 100%; background: #020617; border: 1px solid rgba(251,191,36,0.35); border-radius: 9px; padding: 8px 10px; color: #fff; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <img src="/assets/img_casino_blackjack.jpg" alt="VIP Blackjack" style="width:34px;height:34px;border-radius:10px;object-fit:cover;border:1px solid rgba(251,191,36,0.45);" referrerpolicy="no-referrer" />
+        <div class="title-group">
+          <h1>VIP BLACKJACK</h1>
+          <div class="badges">
+            <span class="badge badge-vip">VIP TABLE</span>
+            <span class="badge badge-rtp">99.5% RTP • 6-DECK SHOE</span>
+          </div>
+        </div>
+      </div>
+      <div class="controls-right">
+        <div class="wallet-pill">
+          <div>
+            <div class="wallet-lbl">Balance</div>
+            <div class="wallet-val" id="walletText">0.00 TZS</div>
+          </div>
+          <button class="btn-mini btn-topup" id="btnTopup">+ Deposit</button>
+        </div>
+        <button class="btn-mini" id="btnHint">Strategy Hint: OFF</button>
+        <button class="btn-mini" id="btnSound">Sound: ON</button>
+        <button class="btn-mini" id="btnPF">Fairness</button>
+      </div>
+    </div>
+
+    <div class="table-felt">
+      <div class="shoe-bar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span>6-Deck Shoe: <strong id="shoeCount">312</strong>/312</span>
+          <div class="shoe-meter"><div class="shoe-fill" id="shoeFill" style="width:100%"></div></div>
+        </div>
+        <div class="seat-count-row">
+          <span>Seats:</span>
+          <button class="seat-pill active" data-seats="1">1 Hand</button>
+          <button class="seat-pill" data-seats="2">2 Hands</button>
+          <button class="seat-pill" data-seats="3">3 Hands</button>
+        </div>
+      </div>
+
+      <div class="dealer-zone">
+        <div class="zone-label">
+          <span>DEALER</span>
+          <span class="score-pill" id="dealerScore">—</span>
+        </div>
+        <div class="cards-row" id="dealerCards"></div>
+      </div>
+
+      <div class="table-inscription">BLACKJACK PAYS 3 TO 2 • DEALER STANDS ON ALL 17s • INSURANCE PAYS 2 TO 1</div>
+
+      <div class="ins-banner" id="insBanner">
+        <div style="font-size:12px;font-weight:800;color:#fde68a;">Dealer shows an Ace — Take Insurance (2:1)?</div>
+        <div style="display:flex;gap:8px;">
+          <button class="act-btn act-hit" id="btnInsYes">Take Insurance</button>
+          <button class="act-btn" id="btnInsNo">No Thanks</button>
+        </div>
+      </div>
+
+      <div class="hint-bar" id="hintBar"></div>
+
+      <div class="seats-grid" id="seatsGrid"></div>
+    </div>
+
+    <div class="controls-panel" id="controlsPanel"></div>
+  </div>
+
+  <div class="modal-backdrop" id="pfModal">
+    <div class="modal">
+      <h3>Provably Fair — 6-Deck Shoe</h3>
+      <div class="pf-field"><strong>Shoe Hash (SHA-256):</strong><br><span id="pfHash"></span></div>
+      <div class="pf-field"><strong>Shoe Index:</strong> <span id="pfNonce">0</span></div>
+      <div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Client Seed (editable):</div>
+        <input class="pf-input" id="pfClientInput" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-mini" id="pfRotate">Reshuffle Shoe</button>
+        <button class="btn-mini btn-topup" id="pfClose">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SOUND_KEY = 'winpari_casino_sound_v1';
+      const SUITS = ['♠','♥','♦','♣'];
+      const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+      const PureSha = (() => {
+        const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+          0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+          0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+          0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+          0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+          0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+          0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+          0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+        const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+        function shaBytes(bytes) {
+          const l = bytes.length;
+          const m = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+          m.set(bytes); m[l] = 0x80;
+          const dv = new DataView(m.buffer);
+          dv.setUint32(m.length - 4, (l * 8) >>> 0, false);
+          dv.setUint32(m.length - 8, Math.floor((l * 8) / 4294967296), false);
+          const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+          const w = new Uint32Array(64);
+          for (let i = 0; i < m.length; i += 64) {
+            for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
+            for (let t = 16; t < 64; t++) {
+              const s0 = rotr(7, w[t-15]) ^ rotr(18, w[t-15]) ^ (w[t-15] >>> 3);
+              const s1 = rotr(17, w[t-2]) ^ rotr(19, w[t-2]) ^ (w[t-2] >>> 10);
+              w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+            }
+            let [a,b,c,d,e,f,g,h] = H;
+            for (let t = 0; t < 64; t++) {
+              const S1 = rotr(6,e) ^ rotr(11,e) ^ rotr(25,e);
+              const ch = (e & f) ^ ((~e) & g);
+              const t1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+              const S0 = rotr(2,a) ^ rotr(13,a) ^ rotr(22,a);
+              const maj = (a & b) ^ (a & c) ^ (b & c);
+              const t2 = (S0 + maj) >>> 0;
+              h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+            }
+            H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+            H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+          }
+          const out = new Uint8Array(32);
+          const outDv = new DataView(out.buffer);
+          H.forEach((v, i) => outDv.setUint32(i * 4, v, false));
+          return out;
+        }
+        const enc = new TextEncoder();
+        const hex = (u8) => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
+        function hmac(keyStr, msgStr) {
+          let k = enc.encode(keyStr);
+          if (k.length > 64) k = shaBytes(k);
+          const ipad = new Uint8Array(64).fill(0x36), opad = new Uint8Array(64).fill(0x5c);
+          for (let i = 0; i < k.length; i++) { ipad[i] ^= k[i]; opad[i] ^= k[i]; }
+          const inner = new Uint8Array(64 + enc.encode(msgStr).length);
+          inner.set(ipad); inner.set(enc.encode(msgStr), 64);
+          const innerHash = shaBytes(inner);
+          const outer = new Uint8Array(96);
+          outer.set(opad); outer.set(innerHash, 64);
+          return hex(shaBytes(outer));
+        }
+        return { hmac, shaHex: (s) => hex(shaBytes(enc.encode(s))) };
+      })();
+
+      const randHex = (len = 16) => {
+        const arr = new Uint8Array(len);
+        (window.crypto || { getRandomValues: a => a.map(() => Math.floor(Math.random()*256)) }).getRandomValues(arr);
+        return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+      };
+
+      // Audio Synth
+      let soundOn = localStorage.getItem(SOUND_KEY) !== 'false';
+      let actx = null;
+      const getCtx = () => {
+        if (!soundOn) return null;
+        if (!actx) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          if (C) actx = new C();
+        }
+        if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+        return actx;
+      };
+      const sndCard = () => {
+        const c = getCtx(); if (!c) return;
+        const t = c.currentTime;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(190, t + 0.06);
+        g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.075);
+      };
+      const sndChip = () => {
+        const c = getCtx(); if (!c) return;
+        const t = c.currentTime;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(2100, t); o.frequency.exponentialRampToValueAtTime(850, t + 0.045);
+        g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.055);
+      };
+      const sndWin = (bj = false) => {
+        const c = getCtx(); if (!c) return;
+        const notes = bj ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+        notes.forEach((f, i) => {
+          const t = c.currentTime + i * 0.08;
+          const o = c.createOscillator(), g = c.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.36);
+        });
+      };
+      const sndBust = () => {
+        const c = getCtx(); if (!c) return;
+        const t = c.currentTime;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.22);
+        g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.25);
+      };
+
+      // State (Real WinPari account wallet synced via WinPariBridge)
+      const bridge = window.WinPariBridge;
+      let wallet = bridge ? bridge.getState().balance : 0;
+      let currency = bridge ? bridge.getState().currency : 'TZS';
+      let chipList = [500, 1000, 2500, 5000, 10000];
+      let selectedChip = 1000;
+      let numSeats = 1;
+      let showHint = false;
+      let serverSeed = randHex(16);
+      let clientSeed = 'winpari-vip21';
+      let shoeCounter = 0;
+      let shoe = [];
+      let phase = 'betting'; // betting | dealing | insurance | player | dealer | settled
+      let dealerCards = [];
+      let revealHole = false;
+      let lastSeatBets = [];
+      let roundTotalStake = 0;
+      let roundTotalPayout = 0;
+      const notifyMsg = (msg, isErr = true) => {
+        if (bridge) bridge.toast(msg, isErr);
+      };
+
+      function createSeat(id) {
+        return { id, mainBet: 0, ppBet: 0, tfBet: 0, hands: [], insurance: 0, sideResults: [] };
+      }
+      let seats = [createSeat(0)];
+      let activeSeatIdx = 0;
+      let activeHandIdx = 0;
+
+      function buildShoe() {
+        const raw = [];
+        for (let d = 0; d < 6; d++) {
+          for (const s of SUITS) {
+            for (const r of RANKS) {
+              raw.push({ rank: r, suit: s, red: s === '♥' || s === '♦' });
+            }
+          }
+        }
+        shoeCounter++;
+        // Deterministic Fisher-Yates using PureSha.hmac chunks
+        let step = 0;
+        for (let i = raw.length - 1; i > 0; i--) {
+          const h = PureSha.hmac(serverSeed, `${clientSeed}:${shoeCounter}:${step++}`);
+          const j = parseInt(h.slice(0, 8), 16) % (i + 1);
+          [raw[i], raw[j]] = [raw[j], raw[i]];
+        }
+        shoe = raw;
+      }
+
+      const drawCard = () => {
+        if (shoe.length < 52) buildShoe();
+        sndCard();
+        return shoe.pop();
+      };
+
+      const cardVal = (r) => r === 'A' ? 11 : (['10','J','Q','K'].includes(r) ? 10 : Number(r));
+      const rankOrder = (r) => RANKS.indexOf(r);
+
+      function scoreHand(cards) {
+        let total = 0, aces = 0;
+        for (const c of cards) {
+          total += cardVal(c.rank);
+          if (c.rank === 'A') aces++;
+        }
+        while (total > 21 && aces > 0) { total -= 10; aces--; }
+        return { total, soft: aces > 0, isBJ: cards.length === 2 && total === 21 };
+      }
+
+      function getBasicStrategyHint(hand, dealerUp) {
+        const up = cardVal(dealerUp.rank);
+        const sc = scoreHand(hand.cards);
+        const canSplit = hand.cards.length === 2 && cardVal(hand.cards[0].rank) === cardVal(hand.cards[1].rank);
+        if (canSplit) {
+          const pv = cardVal(hand.cards[0].rank);
+          if (pv === 11 || pv === 8) return 'Basic Strategy: SPLIT (Always split Aces & 8s)';
+          if (pv === 9 && up !== 7 && up < 10) return 'Basic Strategy: SPLIT 9s vs weak dealer';
+          if ((pv === 2 || pv === 3 || pv === 7) && up <= 7) return 'Basic Strategy: SPLIT vs Dealer 2–7';
+        }
+        if (sc.soft && hand.cards.length === 2) {
+          if (sc.total >= 19) return 'Basic Strategy: STAND on Soft 19+';
+          if (sc.total === 18) return (up >= 3 && up <= 6) ? 'Basic Strategy: DOUBLE on Soft 18' : (up <= 8 ? 'Basic Strategy: STAND on Soft 18' : 'Basic Strategy: HIT Soft 18 vs 9/10/A');
+          if (sc.total >= 13 && sc.total <= 17 && up >= 4 && up <= 6) return 'Basic Strategy: DOUBLE Soft hand vs 4–6';
+          return 'Basic Strategy: HIT Soft hand';
+        }
+        if (sc.total >= 17) return 'Basic Strategy: STAND on Hard 17+';
+        if (sc.total >= 13 && up <= 6) return 'Basic Strategy: STAND vs Dealer bust card (2–6)';
+        if (sc.total === 12 && up >= 4 && up <= 6) return 'Basic Strategy: STAND 12 vs 4–6';
+        if (sc.total === 11 && hand.cards.length === 2) return 'Basic Strategy: DOUBLE on 11';
+        if (sc.total === 10 && hand.cards.length === 2 && up <= 9) return 'Basic Strategy: DOUBLE on 10 vs 2–9';
+        if (sc.total === 9 && hand.cards.length === 2 && up >= 3 && up <= 6) return 'Basic Strategy: DOUBLE on 9 vs 3–6';
+        return 'Basic Strategy: HIT';
+      }
+
+      const elWallet = document.getElementById('walletText');
+      const stagedTotal = () => phase === 'betting'
+        ? seats.reduce((a, s) => a + s.mainBet + s.ppBet + s.tfBet, 0)
+        : 0;
+      const availableBalance = () => Math.max(0, wallet - stagedTotal());
+
+      const syncWallet = () => {
+        const shown = availableBalance();
+        elWallet.textContent = shown.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + currency;
+      };
+      const syncSound = () => {
+        document.getElementById('btnSound').textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+        localStorage.setItem(SOUND_KEY, soundOn ? 'true' : 'false');
+      };
+      if (bridge) {
+        bridge.onSync((st) => {
+          wallet = st.balance;
+          currency = st.currency || 'TZS';
+          const topBtn = document.getElementById('btnTopup');
+          if (topBtn) topBtn.textContent = st.signedIn ? '+ Deposit' : 'Login';
+          if (st.minBet > 0 && st.minBet < 100 && chipList[0] >= 100) {
+            chipList = [1, 5, 10, 25, 100];
+            selectedChip = Math.max(1, st.minBet);
+          }
+          syncWallet();
+          renderTable();
+        });
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data?.type === 'winpari-sound') {
+          soundOn = Boolean(e.data.enabled);
+          syncSound();
+        }
+      });
+
+      function renderCard(c, hidden = false) {
+        const d = document.createElement('div');
+        d.className = `card ${hidden ? 'hidden-card' : c.red ? 'red' : ''}`;
+        if (!hidden) {
+          d.innerHTML = `
+            <div class="card-top"><span>${c.rank}</span><span>${c.suit}</span></div>
+            <div class="card-center">${c.suit}</div>
+            <div class="card-bot">${c.rank}${c.suit}</div>
+          `;
+        }
+        return d;
+      }
+
+      function renderTable() {
+        document.getElementById('shoeCount').textContent = String(shoe.length);
+        document.getElementById('shoeFill').style.width = `${Math.round((shoe.length / 312) * 100)}%`;
+
+        // Dealer
+        const dc = document.getElementById('dealerCards');
+        dc.innerHTML = '';
+        dealerCards.forEach((c, idx) => dc.appendChild(renderCard(c, idx === 1 && !revealHole)));
+        const dScore = document.getElementById('dealerScore');
+        if (!dealerCards.length) dScore.textContent = '—';
+        else if (!revealHole) dScore.textContent = String(cardVal(dealerCards[0].rank));
+        else {
+          const sc = scoreHand(dealerCards);
+          dScore.textContent = sc.isBJ ? 'BLACKJACK!' : sc.total > 21 ? `BUST (${sc.total})` : (sc.soft ? `${sc.total - 10}/${sc.total}` : String(sc.total));
+        }
+
+        // Seats
+        const sg = document.getElementById('seatsGrid');
+        sg.innerHTML = '';
+        seats.forEach((seat, sIdx) => {
+          const box = document.createElement('div');
+          const isTurn = phase === 'player' && sIdx === activeSeatIdx;
+          box.className = `seat-box ${isTurn ? 'active-turn' : ''}`;
+          const head = document.createElement('div');
+          head.className = 'seat-head';
+          head.innerHTML = `<span style="color:#fde68a">Seat ${sIdx + 1}</span><span style="color:#94a3b8">${seat.sideResults.join(' • ')}</span>`;
+          box.appendChild(head);
+
+          if (phase === 'betting') {
+            const circles = document.createElement('div');
+            circles.className = 'bet-circles';
+
+            const pp = document.createElement('div');
+            pp.className = 'spot-circle side';
+            pp.innerHTML = `<span>PERFECT<br>PAIRS</span><span class="spot-amt">${seat.ppBet ? seat.ppBet.toLocaleString() : '+'}</span>`;
+            pp.addEventListener('click', () => placeBet(sIdx, 'ppBet'));
+
+            const main = document.createElement('div');
+            main.className = 'spot-circle';
+            main.innerHTML = `<span>MAIN BET</span><span class="spot-amt">${seat.mainBet ? seat.mainBet.toLocaleString() : 'TAP'}</span>`;
+            main.addEventListener('click', () => placeBet(sIdx, 'mainBet'));
+
+            const tf = document.createElement('div');
+            tf.className = 'spot-circle side';
+            tf.innerHTML = `<span>21+3<br>POKER</span><span class="spot-amt">${seat.tfBet ? seat.tfBet.toLocaleString() : '+'}</span>`;
+            tf.addEventListener('click', () => placeBet(sIdx, 'tfBet'));
+
+            circles.append(pp, main, tf);
+            box.appendChild(circles);
+          } else {
+            const hw = document.createElement('div');
+            hw.className = 'hands-split-wrap';
+            seat.hands.forEach((hand, hIdx) => {
+              const hb = document.createElement('div');
+              const isCurr = isTurn && hIdx === activeHandIdx;
+              hb.className = `hand-block ${isCurr ? 'curr' : ''}`;
+              const row = document.createElement('div');
+              row.className = 'cards-row';
+              hand.cards.forEach(c => row.appendChild(renderCard(c)));
+              const sc = scoreHand(hand.cards);
+              const meta = document.createElement('div');
+              meta.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:11px;font-weight:900;';
+              const scoreTxt = sc.isBJ ? 'BJ 21' : sc.total > 21 ? `BUST ${sc.total}` : (sc.soft ? `${sc.total - 10}/${sc.total}` : String(sc.total));
+               meta.innerHTML = `<span class="score-pill">${scoreTxt}</span><span style="color:#fde68a">${hand.bet.toLocaleString()} ${currency}</span>`;
+               if (hand.result) {
+                 const tag = document.createElement('span');
+                 tag.className = `outcome-tag ${hand.resultType}`;
+                 tag.textContent = hand.result;
+                 meta.appendChild(tag);
+               }
+               hb.append(row, meta);
+               hw.appendChild(hb);
+             });
+             box.appendChild(hw);
+           }
+           sg.appendChild(box);
+         });
+
+         // Strategy hint
+         const hintBar = document.getElementById('hintBar');
+         if (showHint && phase === 'player' && dealerCards[0]) {
+           const h = seats[activeSeatIdx].hands[activeHandIdx];
+           hintBar.textContent = getBasicStrategyHint(h, dealerCards[0]);
+           hintBar.classList.add('show');
+         } else {
+           hintBar.classList.remove('show');
+         }
+
+         renderControls();
+       }
+
+       function placeBet(sIdx, field) {
+         if (phase !== 'betting') return;
+         if (bridge && !bridge.getState().signedIn) {
+           notifyMsg('Please log in to place real-money bets.');
+           bridge.openLogin();
+           return;
+         }
+         if (field !== 'mainBet' && seats[sIdx].mainBet === 0) {
+           notifyMsg('Place a Main Bet on this seat before adding side bets.');
+           return;
+         }
+         if (availableBalance() < selectedChip) {
+           notifyMsg('Insufficient balance — tap + Deposit to fund your account.');
+           return;
+         }
+         seats[sIdx][field] += selectedChip;
+         sndChip();
+         syncWallet();
+         renderTable();
+       }
+
+       function renderControls() {
+         const panel = document.getElementById('controlsPanel');
+         if (phase === 'betting' || phase === 'settled') {
+           const totalMain = seats.reduce((a, s) => a + s.mainBet, 0);
+           const clsMap = ['c500', 'c1k', 'c25k', 'c5k', 'c10k'];
+           panel.innerHTML = `
+             <div class="chips">
+               ${chipList.map((v, i) => `
+                 <button class="chip-btn ${clsMap[i] || 'c500'} ${selectedChip===v?'active':''}" data-val="${v}">
+                   ${v >= 1000 ? (v/1000)+'K' : v}
+                 </button>
+               `).join('')}
+             </div>
+             <div class="actions">
+               ${phase === 'settled' ? `<button class="deal-btn" id="btnNewRound">New Round</button>` : `
+                 <button class="act-btn" id="btnClear">Clear</button>
+                 <button class="act-btn" id="btnRebet">Rebet</button>
+                 <button class="act-btn" id="btnDoubleBets">2x</button>
+                 <button class="deal-btn" id="btnDeal" ${totalMain <= 0 ? 'disabled' : ''}>Deal Cards</button>
+               `}
+             </div>
+           `;
+           panel.querySelectorAll('.chip-btn').forEach(b => b.addEventListener('click', () => {
+             selectedChip = Number(b.dataset.val);
+             renderControls();
+           }));
+           if (phase === 'settled') {
+             document.getElementById('btnNewRound').addEventListener('click', resetForBetting);
+           } else {
+             document.getElementById('btnClear').addEventListener('click', () => {
+               seats.forEach(s => { s.mainBet = s.ppBet = s.tfBet = 0; });
+               syncWallet(); renderTable();
+             });
+             document.getElementById('btnRebet').addEventListener('click', () => {
+               if (!lastSeatBets.length) return;
+               const need = lastSeatBets.reduce((a, b) => a + b.mainBet + b.ppBet + b.tfBet, 0);
+               if (availableBalance() < need) {
+                 notifyMsg('Insufficient balance to rebet — tap + Deposit.');
+                 return;
+               }
+               seats.forEach((s, i) => {
+                 const prev = lastSeatBets[i] || { mainBet: 0, ppBet: 0, tfBet: 0 };
+                 s.mainBet += prev.mainBet; s.ppBet += prev.ppBet; s.tfBet += prev.tfBet;
+               });
+               sndChip(); syncWallet(); renderTable();
+             });
+             document.getElementById('btnDoubleBets').addEventListener('click', () => {
+               const need = seats.reduce((a, s) => a + s.mainBet + s.ppBet + s.tfBet, 0);
+               if (need <= 0) return;
+               if (availableBalance() < need) {
+                 notifyMsg('Insufficient balance to double bets — tap + Deposit.');
+                 return;
+               }
+               seats.forEach(s => { s.mainBet *= 2; s.ppBet *= 2; s.tfBet *= 2; });
+               sndChip(); syncWallet(); renderTable();
+             });
+             document.getElementById('btnDeal').addEventListener('click', startDeal);
+           }
+        } else if (phase === 'player') {
+          const seat = seats[activeSeatIdx];
+          const hand = seat.hands[activeHandIdx];
+          const canAct = hand.cards.length === 2;
+          const canDouble = canAct && wallet >= hand.bet && !hand.splitAce;
+          const canSplit = canAct && seat.hands.length < 4 && wallet >= hand.bet && cardVal(hand.cards[0].rank) === cardVal(hand.cards[1].rank);
+          panel.innerHTML = `
+            <div style="font-size:12px;font-weight:900;color:#fde68a;">Seat ${activeSeatIdx + 1} • Hand ${activeHandIdx + 1}</div>
+            <div class="actions">
+              <button class="act-btn act-hit" id="btnHit">Hit</button>
+              <button class="act-btn act-stand" id="btnStand">Stand</button>
+              <button class="act-btn act-dbl" id="btnDbl" ${canDouble ? '' : 'disabled'}>Double</button>
+              <button class="act-btn act-split" id="btnSplit" ${canSplit ? '' : 'disabled'}>Split</button>
+            </div>
+          `;
+          document.getElementById('btnHit').addEventListener('click', doHit);
+          document.getElementById('btnStand').addEventListener('click', advanceTurn);
+          document.getElementById('btnDbl').addEventListener('click', doDouble);
+          document.getElementById('btnSplit').addEventListener('click', doSplit);
+        } else {
+          panel.innerHTML = `<div style="font-size:12px;font-weight:800;color:#94a3b8;">Dealer resolving hand...</div>`;
+        }
+      }
+
+      function resetForBetting() {
+        phase = 'betting';
+        dealerCards = [];
+        revealHole = false;
+        seats = Array.from({ length: numSeats }, (_, i) => createSeat(i));
+        renderTable();
+      }
+
+      function settleSideBets(seat, c1, c2, dUp) {
+        seat.sideResults = [];
+        if (seat.ppBet > 0) {
+          let mult = 0, label = '';
+          if (c1.rank === c2.rank) {
+            if (c1.suit === c2.suit) { mult = 25; label = 'Perfect Pair 25:1'; }
+            else if (c1.red === c2.red) { mult = 12; label = 'Colored Pair 12:1'; }
+            else { mult = 6; label = 'Mixed Pair 6:1'; }
+          }
+          if (mult > 0) {
+            roundTotalPayout += seat.ppBet * (mult + 1);
+            seat.sideResults.push(label);
+          }
+        }
+        if (seat.tfBet > 0) {
+          const cards = [c1, c2, dUp];
+          const allSameSuit = cards[0].suit === cards[1].suit && cards[1].suit === cards[2].suit;
+          const allSameRank = cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank;
+          const vals = cards.map(c => rankOrder(c.rank)).sort((a, b) => a - b);
+          const isSeq = (vals[1] === vals[0] + 1 && vals[2] === vals[1] + 1) || (vals[0] === 0 && vals[1] === 11 && vals[2] === 12);
+          let mult = 0, label = '';
+          if (allSameSuit && allSameRank) { mult = 100; label = 'Suited Trips 100:1'; }
+          else if (allSameSuit && isSeq) { mult = 40; label = 'Straight Flush 40:1'; }
+          else if (allSameRank) { mult = 30; label = '3 of a Kind 30:1'; }
+          else if (isSeq) { mult = 10; label = 'Straight 10:1'; }
+          else if (allSameSuit) { mult = 5; label = 'Flush 5:1'; }
+          if (mult > 0) {
+            roundTotalPayout += seat.tfBet * (mult + 1);
+            seat.sideResults.push(label);
+          }
+        }
+      }
+
+      async function startDeal() {
+        if (phase !== 'betting') return;
+        const active = seats.filter(s => s.mainBet > 0);
+        if (!active.length) return;
+        const totalStake = active.reduce((a, s) => a + s.mainBet + s.ppBet + s.tfBet, 0);
+        if (!bridge) {
+          notifyMsg('Please open VIP Blackjack inside WinPari Casino.');
+          return;
+        }
+        phase = 'dealing';
+        renderControls();
+        try {
+          const debitRes = await bridge.debit('cg-blackjack', 'VIP Blackjack', totalStake);
+          if (!debitRes.ok) {
+            phase = 'betting';
+            syncWallet();
+            renderTable();
+            return;
+          }
+          wallet = debitRes.balance;
+          roundTotalStake = totalStake;
+          roundTotalPayout = 0;
+
+          lastSeatBets = seats.map(s => ({ mainBet: s.mainBet, ppBet: s.ppBet, tfBet: s.tfBet }));
+          seats = active;
+          dealerCards = [drawCard(), drawCard()];
+          revealHole = false;
+          seats.forEach(s => {
+            const c1 = drawCard(), c2 = drawCard();
+            s.hands = [{ cards: [c1, c2], bet: s.mainBet, splitAce: false, result: '', resultType: '' }];
+            settleSideBets(s, c1, c2, dealerCards[0]);
+          });
+          syncWallet();
+
+          if (dealerCards[0].rank === 'A') {
+            const insCost = seats.reduce((a, s) => a + s.mainBet / 2, 0);
+            if (wallet >= insCost) {
+              phase = 'insurance';
+              document.getElementById('insBanner').classList.add('show');
+              renderTable();
+              return;
+            }
+          }
+          await checkNaturalsOrStart();
+        } catch (err) {
+          notifyMsg((err && err.message) ? err.message : 'Unable to start Blackjack round.');
+          phase = 'betting';
+          renderTable();
+        }
+      }
+
+      document.getElementById('btnInsYes').addEventListener('click', async () => {
+        if (phase !== 'insurance' || !bridge) return;
+        const insTotal = seats.reduce((a, s) => a + s.mainBet / 2, 0);
+        const res = await bridge.debit('cg-blackjack', 'VIP Blackjack Insurance', insTotal);
+        if (res.ok) {
+          wallet = res.balance;
+          roundTotalStake += insTotal;
+          seats.forEach(s => { s.insurance = s.mainBet / 2; });
+        }
+        document.getElementById('insBanner').classList.remove('show');
+        syncWallet();
+        await checkNaturalsOrStart();
+      });
+      document.getElementById('btnInsNo').addEventListener('click', async () => {
+        document.getElementById('insBanner').classList.remove('show');
+        await checkNaturalsOrStart();
+      });
+
+      async function checkNaturalsOrStart() {
+        const dBJ = scoreHand(dealerCards).isBJ;
+        if (dBJ) {
+          revealHole = true;
+          seats.forEach(s => {
+            if (s.insurance > 0) roundTotalPayout += s.insurance * 3;
+          });
+          await settleAllHands();
+          return;
+        }
+        phase = 'player';
+        activeSeatIdx = 0;
+        activeHandIdx = 0;
+        skipCompletedHands();
+      }
+
+      function skipCompletedHands() {
+        while (activeSeatIdx < seats.length) {
+          const hands = seats[activeSeatIdx].hands;
+          while (activeHandIdx < hands.length) {
+            const sc = scoreHand(hands[activeHandIdx].cards);
+            if (sc.total < 21 && !hands[activeHandIdx].splitAce) {
+              renderTable();
+              return;
+            }
+            activeHandIdx++;
+          }
+          activeSeatIdx++;
+          activeHandIdx = 0;
+        }
+        runDealerTurn();
+      }
+
+      function doHit() {
+        const hand = seats[activeSeatIdx].hands[activeHandIdx];
+        hand.cards.push(drawCard());
+        const sc = scoreHand(hand.cards);
+        if (sc.total > 21) sndBust();
+        if (sc.total >= 21) advanceTurn();
+        else renderTable();
+      }
+
+      async function doDouble() {
+        if (!bridge) return;
+        const hand = seats[activeSeatIdx].hands[activeHandIdx];
+        if (wallet < hand.bet) {
+          notifyMsg('Insufficient balance to double down.');
+          return;
+        }
+        const res = await bridge.debit('cg-blackjack', 'VIP Blackjack Double', hand.bet);
+        if (!res.ok) return;
+        wallet = res.balance;
+        roundTotalStake += hand.bet;
+        hand.bet *= 2;
+        sndChip();
+        syncWallet();
+        hand.cards.push(drawCard());
+        if (scoreHand(hand.cards).total > 21) sndBust();
+        advanceTurn();
+      }
+
+      async function doSplit() {
+        if (!bridge) return;
+        const seat = seats[activeSeatIdx];
+        const hand = seat.hands[activeHandIdx];
+        if (wallet < hand.bet) {
+          notifyMsg('Insufficient balance to split.');
+          return;
+        }
+        const res = await bridge.debit('cg-blackjack', 'VIP Blackjack Split', hand.bet);
+        if (!res.ok) return;
+        wallet = res.balance;
+        roundTotalStake += hand.bet;
+        sndChip();
+        syncWallet();
+        const isAce = hand.cards[0].rank === 'A';
+        const c1 = hand.cards[0], c2 = hand.cards[1];
+        const h1 = { cards: [c1, drawCard()], bet: hand.bet, splitAce: isAce, result: '', resultType: '' };
+        const h2 = { cards: [c2, drawCard()], bet: hand.bet, splitAce: isAce, result: '', resultType: '' };
+        seat.hands.splice(activeHandIdx, 1, h1, h2);
+        skipCompletedHands();
+      }
+
+      function advanceTurn() {
+        activeHandIdx++;
+        skipCompletedHands();
+      }
+
+      function runDealerTurn() {
+        phase = 'dealer';
+        revealHole = true;
+        const anyAlive = seats.some(s => s.hands.some(h => scoreHand(h.cards).total <= 21 && !(h.cards.length === 2 && scoreHand(h.cards).isBJ && s.hands.length === 1)));
+        renderTable();
+        const step = () => {
+          const dSc = scoreHand(dealerCards);
+          if (anyAlive && dSc.total < 17) {
+            dealerCards.push(drawCard());
+            renderTable();
+            setTimeout(step, 520);
+          } else {
+            settleAllHands();
+          }
+        };
+        setTimeout(step, 460);
+      }
+
+      async function settleAllHands() {
+        phase = 'settled';
+        revealHole = true;
+        const dSc = scoreHand(dealerCards);
+        let wonAny = false, hadBJ = false;
+
+        seats.forEach(seat => {
+          seat.hands.forEach((h, _, arr) => {
+            const pSc = scoreHand(h.cards);
+            const naturalBJ = pSc.isBJ && arr.length === 1;
+            if (pSc.total > 21) {
+              h.result = 'BUST'; h.resultType = 'out-lose';
+            } else if (naturalBJ && !dSc.isBJ) {
+              const pay = h.bet * 2.5;
+              roundTotalPayout += pay;
+              h.result = `BLACKJACK +${(pay - h.bet).toLocaleString()}`;
+              h.resultType = 'out-win';
+              wonAny = true; hadBJ = true;
+            } else if (dSc.isBJ && !naturalBJ) {
+              h.result = 'DEALER BJ'; h.resultType = 'out-lose';
+            } else if (dSc.total > 21 || pSc.total > dSc.total) {
+              roundTotalPayout += h.bet * 2;
+              h.result = `WIN +${h.bet.toLocaleString()}`;
+              h.resultType = 'out-win';
+              wonAny = true;
+            } else if (pSc.total === dSc.total) {
+              roundTotalPayout += h.bet;
+              h.result = 'PUSH'; h.resultType = 'out-push';
+            } else {
+              h.result = 'DEALER WINS'; h.resultType = 'out-lose';
+            }
+          });
+        });
+
+        if (wonAny) sndWin(hadBJ);
+        if (bridge) {
+          const outcome = roundTotalPayout > roundTotalStake ? 'win' : roundTotalPayout === roundTotalStake && roundTotalPayout > 0 ? 'push' : 'loss';
+          const settleRes = await bridge.settle(
+            'cg-blackjack',
+            'VIP Blackjack',
+            roundTotalStake,
+            roundTotalPayout,
+            outcome,
+            `Blackjack vs Dealer ${dSc.total}`
+          );
+          if (settleRes.ok) wallet = settleRes.balance;
+        }
+        syncWallet();
+        renderTable();
+      }
+
+      document.querySelectorAll('.seat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (phase !== 'betting') return;
+          document.querySelectorAll('.seat-pill').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+          numSeats = Number(btn.dataset.seats);
+          seats = Array.from({ length: numSeats }, (_, i) => createSeat(i));
+          syncWallet();
+          renderTable();
+        });
+      });
+
+      document.getElementById('btnTopup').addEventListener('click', () => {
+        if (bridge) bridge.openDeposit();
+      });
+      document.getElementById('btnHint').addEventListener('click', (e) => {
+        showHint = !showHint;
+        e.currentTarget.textContent = showHint ? 'Strategy Hint: ON' : 'Strategy Hint: OFF';
+        e.currentTarget.classList.toggle('active', showHint);
+        renderTable();
+      });
+      document.getElementById('btnSound').addEventListener('click', () => {
+        soundOn = !soundOn; syncSound();
+      });
+
+      const pfModal = document.getElementById('pfModal');
+      const refreshPF = () => {
+        document.getElementById('pfHash').textContent = PureSha.shaHex(serverSeed);
+        document.getElementById('pfNonce').textContent = String(shoeCounter);
+        document.getElementById('pfClientInput').value = clientSeed;
+      };
+      document.getElementById('btnPF').addEventListener('click', () => { refreshPF(); pfModal.classList.add('open'); });
+      document.getElementById('pfClose').addEventListener('click', () => {
+        clientSeed = document.getElementById('pfClientInput').value.trim() || 'winpari-vip21';
+        pfModal.classList.remove('open');
+      });
+      document.getElementById('pfRotate').addEventListener('click', () => {
+        serverSeed = randHex(16);
+        buildShoe();
+        refreshPF();
+        renderTable();
+      });
+
+      buildShoe();
+      syncWallet();
+      syncSound();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

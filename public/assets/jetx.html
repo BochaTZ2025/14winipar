@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JetX — Space-Rocket Crash Game</title>
+  <script src="/assets/winpari-bridge.js"></script>
+  <style>
+    :root {
+      --bg: #070b19;
+      --surface: #0f172a;
+      --surface-2: #16213e;
+      --border: rgba(6, 182, 212, 0.18);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --cyan: #06b6d4;
+      --orange: #f97316;
+      --yellow: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    button, input { font-family: inherit; color: inherit; }
+
+    /* Top HUD */
+    .hud-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(7, 11, 25, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .jetx-logo {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      font-style: italic;
+      background: linear-gradient(180deg, #ffffff 10%, #bae6fd 55%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
+    }
+
+    .jackpot-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(249, 115, 22, 0.16));
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.15);
+    }
+
+    .jackpot-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--yellow);
+      text-transform: uppercase;
+    }
+
+    .jackpot-val {
+      font-weight: 900;
+      font-size: 13px;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wallet-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 6px 4px 12px;
+    }
+
+    .wallet-val {
+      font-weight: 800;
+      color: var(--yellow);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .reload-btn {
+      border: 0;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.18);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .icon-btn.active { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Main Grid */
+    .layout {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 10px 12px 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 1020px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr) 360px;
+        align-items: start;
+      }
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* History Badges */
+    .history-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      scrollbar-width: none;
+    }
+    .history-strip::-webkit-scrollbar { display: none; }
+
+    .badge {
+      flex-shrink: 0;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .badge.red {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.32);
+    }
+    .badge.cyan {
+      background: rgba(6, 182, 212, 0.14);
+      color: #22d3ee;
+      border-color: rgba(6, 182, 212, 0.32);
+    }
+    .badge.gold {
+      background: rgba(250, 204, 21, 0.18);
+      color: #facc15;
+      border-color: rgba(250, 204, 21, 0.48);
+    }
+
+    /* Launchpad Stage */
+    .stage-box {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      min-height: 255px;
+      max-height: 450px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    canvas#jetxCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-top-meta {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+    }
+
+    .meta-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(7, 11, 25, 0.72);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 800;
+      color: #bae6fd;
+      backdrop-filter: blur(8px);
+    }
+
+    .center-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+    }
+
+    .big-mult {
+      font-size: clamp(46px, 9vw, 78px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 0 32px rgba(6, 182, 212, 0.55), 0 4px 18px rgba(0, 0, 0, 0.75);
+      line-height: 1;
+    }
+    .big-mult.exploded {
+      color: var(--red);
+      text-shadow: 0 0 32px rgba(239, 68, 68, 0.65);
+    }
+
+    .status-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .status-sub.exploded { color: #fca5a5; }
+
+    .countdown-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: min(300px, 80%);
+    }
+    .countdown-num {
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 0 20px rgba(250, 204, 21, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--orange), var(--yellow));
+      width: 100%;
+    }
+
+    .jackpot-banner {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #f59e0b, #facc15, #f97316);
+      color: #1c1100;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.65);
+      display: none;
+      white-space: nowrap;
+    }
+    .jackpot-banner.show { display: block; }
+
+    /* 3 Simultaneous Bet Panels */
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 720px) {
+      .deck-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .slot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+    }
+
+    .stake-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stake-field {
+      flex: 1;
+      min-width: 0;
+      background: #070b19;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 8px;
+      font-size: 14px;
+      font-weight: 800;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-mod {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .mini-mod:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .preset-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .preset-btn {
+      border: 1px solid var(--border-soft);
+      background: #090f22;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 4px 2px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-btn:hover { color: #fff; border-color: var(--cyan); }
+
+    .auto-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .chk-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .chk-lbl input { accent-color: var(--cyan); cursor: pointer; }
+
+    .collect-target {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #070b19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 7px;
+    }
+    .collect-target input {
+      width: 48px;
+      background: transparent;
+      border: 0;
+      text-align: right;
+      font-weight: 800;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .deck-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 58px;
+      transition: transform 0.1s ease;
+    }
+    .deck-btn:active { transform: scale(0.98); }
+    .deck-btn.place {
+      background: linear-gradient(180deg, #fde047, #eab308);
+      color: #1c1100;
+      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.28);
+    }
+    .deck-btn.cancel {
+      background: linear-gradient(180deg, #ef4444, #dc2626);
+      color: #fff;
+    }
+    .deck-btn.collect {
+      background: linear-gradient(180deg, #4ade80, #16a34a);
+      color: #052e16;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.45);
+    }
+    .deck-btn .b-main { font-size: 14px; letter-spacing: 0.04em; }
+    .deck-btn .b-sub { font-size: 11px; font-weight: 800; opacity: 0.92; font-variant-numeric: tabular-nums; }
+
+    /* Leaderboard Panel */
+    .leader-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .leader-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      background: #090f22;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .leader-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .leader-tab.active {
+      background: var(--surface-2);
+      color: var(--cyan);
+    }
+
+    .leader-stats {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .leader-rows {
+      max-height: 490px;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .l-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.025);
+      font-size: 12px;
+    }
+    .l-row.ejected {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+    }
+    .l-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .l-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.14);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .l-row.ejected .l-badge {
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
+    }
+    .l-payout { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+    .l-row.ejected .l-payout { color: #4ade80; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 7, 16, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: min(620px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mono-field {
+      width: 100%;
+      background: #070b19;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #e2e8f0;
+      word-break: break-all;
+      outline: none;
+    }
+
+    .verify-action {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+      color: #1c1100;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .verify-out {
+      display: none;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .verify-out.visible { display: block; }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="hud-bar">
+    <div class="logo-wrap">
+      <img src="/assets/img_casino_jetx.jpg" alt="JetX" style="width:32px;height:32px;border-radius:9px;object-fit:cover;border:1px solid rgba(6,182,212,0.45);" referrerpolicy="no-referrer" />
+      <div class="jetx-logo">JETX</div>
+      <div class="jackpot-pill" title="Galaxy Jackpot triggers randomly above 10x">
+        <span class="jackpot-lbl">GALAXY JACKPOT</span>
+        <span class="jackpot-val" id="jackpotValue">1,482,900 TZS</span>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="wallet-box">
+        <span class="wallet-val" id="walletBalance">0.00 TZS</span>
+        <button class="reload-btn" id="reloadWalletBtn" type="button">+ Deposit</button>
+      </div>
+      <button class="icon-btn active" id="soundToggleBtn" type="button" aria-label="Toggle Sound">
+        <svg id="sndOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="sndOff" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="fairAuditBtn" type="button" aria-label="Provably Fair Audit">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2">
+          <path d="M12 2l7 4v6c0 5-3.5 9.2-7 10-3.5-.8-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-col">
+      <div class="history-strip" id="historyStrip"></div>
+
+      <div class="stage-box">
+        <canvas id="jetxCanvas"></canvas>
+        <div class="stage-top-meta">
+          <span class="meta-chip" id="altitudeChip">ALTITUDE: LAUNCHPAD</span>
+          <span class="meta-chip">FLIGHT #<span id="flightNumLabel">1</span> · 97% RTP</span>
+        </div>
+        <div class="center-hud" id="centerHud"></div>
+        <div class="jackpot-banner" id="jackpotBanner"></div>
+      </div>
+
+      <div class="deck-grid" id="betDeck"></div>
+    </section>
+
+    <aside>
+      <div class="leader-card">
+        <div class="leader-tabs">
+          <button class="leader-tab active" data-ltab="live" type="button">Live Flight</button>
+          <button class="leader-tab" data-ltab="mine" type="button">My Flights</button>
+          <button class="leader-tab" data-ltab="top" type="button">Top Daily</button>
+        </div>
+        <div class="leader-stats">
+          <span id="leaderCount">0 Passengers</span>
+          <span id="leaderPool">Total: 0 TZS</span>
+        </div>
+        <div class="leader-rows" id="leaderRows"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="fairModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:16px;color:var(--yellow);">Provably Fair Inspector (97% RTP)</strong>
+        <button class="icon-btn" id="closeFairBtn" type="button">✕</button>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">PRE-ROUND SERVER SEED SHA-256</div>
+        <div class="mono-field" id="preRoundHash">...</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">CLIENT SEED</div>
+        <div style="display:flex;gap:8px;">
+          <input class="mono-field" id="clientSeedInput" type="text" maxlength="64" />
+          <button class="verify-action" id="saveSeedBtn" type="button">Save</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">VERIFY COMPLETED FLIGHT</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input class="mono-field" id="vServerSeed" placeholder="Server Seed" />
+          <input class="mono-field" id="vClientSeed" placeholder="Client Seed" />
+        </div>
+        <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;margin-top:6px;">
+          <input class="mono-field" id="vNonce" type="number" min="1" placeholder="Nonce" />
+          <button class="verify-action" id="verifyBtn" type="button">Verify HMAC-SHA256</button>
+        </div>
+        <div class="verify-out" id="verifyOut"></div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:800;margin-bottom:4px;">RECENT FLIGHTS (TAP TO LOAD)</div>
+        <div id="pastRoundsList" style="display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const KEYS = {
+        balance: "jetx_tzs_balance_v1",
+        clientSeed: "jetx_client_seed_v1",
+        history: "jetx_round_history_v1",
+        myBets: "jetx_my_bets_v1",
+        sound: "jetx_sound_v1",
+        nonce: "jetx_nonce_v1",
+        jackpot: "jetx_jackpot_v1"
+      };
+
+      const PILOTS = [
+        "Commander_K", "AshaOrbit", "SimbaJet", "DarStar99", "ZanzibarX", "MusaAero",
+        "NeemaSky", "BongoRocket", "TatuTurbo", "Fadhili77", "KiliApex", "PendoNova",
+        "JumaMach", "Salim_TZ", "MwanaCosmos", "HassanG", "RehemaJet", "OmariAir",
+        "NadiaComet", "KassimZeroG", "Halima_X", "KelvinOrbit"
+      ];
+
+      // Pure-JS SHA-256 + HMAC-SHA256 fallback so verification works offline/file:// too
+      const PureSha256 = (() => {
+        const K = new Uint32Array([
+          0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+          0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+          0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+          0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+          0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+          0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+          0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+          0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+        ]);
+        const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+        function shaBytes(bytes) {
+          const l = bytes.length;
+          const total = ((l + 9 + 63) >> 6) << 6;
+          const buf = new Uint8Array(total);
+          buf.set(bytes); buf[l] = 0x80;
+          const dv = new DataView(buf.buffer);
+          const bitLen = l * 8;
+          dv.setUint32(total - 4, bitLen >>> 0, false);
+          dv.setUint32(total - 8, Math.floor(bitLen / 0x100000000), false);
+          let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+          const w = new Uint32Array(64);
+          for (let i = 0; i < total; i += 64) {
+            for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+            for (let j = 16; j < 64; j++) {
+              const s0 = rrot(w[j-15],7) ^ rrot(w[j-15],18) ^ (w[j-15]>>>3);
+              const s1 = rrot(w[j-2],17) ^ rrot(w[j-2],19) ^ (w[j-2]>>>10);
+              w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+            }
+            let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+            for (let j = 0; j < 64; j++) {
+              const S1 = rrot(e,6)^rrot(e,11)^rrot(e,25);
+              const ch = (e & f) ^ ((~e) & g);
+              const t1 = (h + S1 + ch + K[j] + w[j]) >>> 0;
+              const S0 = rrot(a,2)^rrot(a,13)^rrot(a,22);
+              const maj = (a & b) ^ (a & c) ^ (b & c);
+              const t2 = (S0 + maj) >>> 0;
+              h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+            }
+            h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+            h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+          }
+          const out = new Uint8Array(32);
+          const odv = new DataView(out.buffer);
+          [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, idx) => odv.setUint32(idx * 4, v, false));
+          return out;
+        }
+        function hmac(keyBytes, msgBytes) {
+          const k = keyBytes.length > 64 ? shaBytes(keyBytes) : keyBytes;
+          const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+          for (let i = 0; i < 64; i++) {
+            const kb = i < k.length ? k[i] : 0;
+            ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
+          }
+          const inner = new Uint8Array(64 + msgBytes.length);
+          inner.set(ipad); inner.set(msgBytes, 64);
+          const innerHash = shaBytes(inner);
+          const outer = new Uint8Array(64 + 32);
+          outer.set(opad); outer.set(innerHash, 64);
+          return shaBytes(outer);
+        }
+        return { shaBytes, hmac };
+      })();
+
+      const enc = new TextEncoder();
+      const toHex = (b) => Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
+
+      async function sha256Hex(str) {
+        const bytes = enc.encode(str);
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+          } catch (_) {
+            // fallback
+          }
+        }
+        return toHex(PureSha256.shaBytes(bytes));
+      }
+
+      async function hmacSha256Hex(keyStr, msgStr) {
+        const kb = enc.encode(keyStr), mb = enc.encode(msgStr);
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const k = await crypto.subtle.importKey("raw", kb, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+            return toHex(new Uint8Array(await crypto.subtle.sign("HMAC", k, mb)));
+          } catch (_) {
+            // fallback
+          }
+        }
+        return toHex(PureSha256.hmac(kb, mb));
+      }
+
+      function randomHex(n = 32) {
+        const a = new Uint8Array(n);
+        if (window.crypto && window.crypto.getRandomValues) crypto.getRandomValues(a);
+        else for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+        return toHex(a);
+      }
+
+      async function computeCrashPoint(serverSeed, clientSeed, nonce) {
+        const hmacHex = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}`);
+        const h52 = parseInt(hmacHex.slice(0, 13), 16);
+        const r = h52 / Math.pow(2, 52);
+        const crash = Math.max(1.00, Math.floor(97 / Math.max(1e-12, 1 - r)) / 100);
+        return { crashPoint: Number(crash.toFixed(2)), hmacHex };
+      }
+
+      // Web Audio API Synthesizer
+      class JetXAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = localStorage.getItem(KEYS.sound) !== "false";
+          this.turbineOsc = null;
+          this.turbineGain = null;
+          this.turbineFilter = null;
+          this.noiseNode = null;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        }
+        setEnabled(val) {
+          this.enabled = val;
+          localStorage.setItem(KEYS.sound, String(val));
+          if (!val) this.stopTurbine();
+        }
+        playCountdownBeep(finalBeep = false) {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "sine";
+          o.frequency.setValueAtTime(finalBeep ? 1046.5 : 740, t);
+          g.gain.setValueAtTime(0.08, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          o.connect(g).connect(this.ctx.destination);
+          o.start(t);
+          o.stop(t + 0.15);
+        }
+        startLaunchTurbine() {
+          if (!this.enabled) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            this.stopTurbine();
+            const t = this.ctx.currentTime;
+
+            // Ignition noise burst
+            const bufSize = Math.floor(this.ctx.sampleRate * 0.6);
+            const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+            const nSrc = this.ctx.createBufferSource();
+            nSrc.buffer = buf;
+            const nFilter = this.ctx.createBiquadFilter();
+            nFilter.type = "lowpass";
+            nFilter.frequency.setValueAtTime(320, t);
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.16, t);
+            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+            nSrc.connect(nFilter).connect(nGain).connect(this.ctx.destination);
+            nSrc.start(t);
+
+            // Continuous rising jet turbine
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(78, t);
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(280, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.045, t + 0.3);
+            osc.connect(filter).connect(gain).connect(this.ctx.destination);
+            osc.start(t);
+            this.turbineOsc = osc;
+            this.turbineFilter = filter;
+            this.turbineGain = gain;
+          } catch (_) {}
+        }
+        updateTurbine(mult) {
+          if (!this.enabled || !this.ctx || !this.turbineOsc) return;
+          try {
+            const t = this.ctx.currentTime;
+            const ratio = Math.min(1, Math.log(Math.max(1, mult)) / Math.log(30));
+            this.turbineOsc.frequency.setTargetAtTime(78 + ratio * 185, t, 0.05);
+            this.turbineFilter.frequency.setTargetAtTime(280 + ratio * 900, t, 0.05);
+          } catch (_) {}
+        }
+        stopTurbine() {
+          if (this.turbineGain && this.ctx) {
+            try {
+              const t = this.ctx.currentTime;
+              this.turbineGain.gain.cancelScheduledValues(t);
+              this.turbineGain.gain.setTargetAtTime(0.0001, t, 0.04);
+            } catch (_) {}
+          }
+          if (this.turbineOsc) {
+            const osc = this.turbineOsc;
+            setTimeout(() => { try { osc.stop(); osc.disconnect(); } catch (_) {} }, 120);
+          }
+          this.turbineOsc = null;
+          this.turbineGain = null;
+          this.turbineFilter = null;
+        }
+        playEjectCollect() {
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          [[587.33, 0], [880, 0.07], [1174.66, 0.14]].forEach(([f, d]) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(f, t + d);
+            g.gain.setValueAtTime(0.001, t + d);
+            g.gain.linearRampToValueAtTime(0.12, t + d + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.22);
+            o.connect(g).connect(this.ctx.destination);
+            o.start(t + d);
+            o.stop(t + d + 0.24);
+          });
+        }
+        playExplosion() {
+          this.stopTurbine();
+          if (!this.enabled) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+
+          // Sub-bass thud
+          const sub = this.ctx.createOscillator();
+          const subG = this.ctx.createGain();
+          sub.type = "sine";
+          sub.frequency.setValueAtTime(140, t);
+          sub.frequency.exponentialRampToValueAtTime(32, t + 0.48);
+          subG.gain.setValueAtTime(0.24, t);
+          subG.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+          sub.connect(subG).connect(this.ctx.destination);
+          sub.start(t);
+          sub.stop(t + 0.55);
+
+          // White-noise blast
+          const len = Math.floor(this.ctx.sampleRate * 0.55);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.setValueAtTime(1200, t);
+          lp.frequency.exponentialRampToValueAtTime(180, t + 0.5);
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.22, t);
+          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          src.connect(lp).connect(ng).connect(this.ctx.destination);
+          src.start(t);
+        }
+      }
+
+      const audio = new JetXAudio();
+
+      const WAITING_MS = 5000;
+      const CRASHED_MS = 3000;
+
+      const bridgeState = window.WinPariBridge ? window.WinPariBridge.getState() : { balance: 0, currency: "TZS", minBet: 100, maxBet: 5000000 };
+      const state = {
+        balance: Number(bridgeState.balance || 0),
+        currency: bridgeState.currency || "TZS",
+        minBet: Number(bridgeState.minBet || 100),
+        maxBet: Number(bridgeState.maxBet || 5000000),
+        clientSeed: localStorage.getItem(KEYS.clientSeed) || `jetx-${randomHex(4)}`,
+        nonce: Number(localStorage.getItem(KEYS.nonce) ?? 1),
+        history: JSON.parse(localStorage.getItem(KEYS.history) || "[]"),
+        myBets: JSON.parse(localStorage.getItem(KEYS.myBets) || "[]"),
+        jackpot: Number(localStorage.getItem(KEYS.jackpot) ?? 1482900),
+        jackpotWonThisRound: false,
+        phase: "WAITING", // WAITING | FLYING | CRASHED
+        phaseStart: performance.now(),
+        lastBeepSec: 99,
+        serverSeed: "",
+        serverHash: "",
+        crashPoint: 2.0,
+        mult: 1.0,
+        feedTab: "live",
+        bots: [],
+        topDaily: [],
+        parachutes: [],
+        particles: [],
+        shockwave: null,
+        stars: Array.from({ length: 75 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.7 + Math.random() * 1.8,
+          a: 0.35 + Math.random() * 0.65
+        })),
+        slots: [
+          { id: 0, stake: 1000, autoBet: false, autoCollect: false, target: 2.0, state: "IDLE", placedStake: 0, collectedMult: 0, payout: 0, busy: false },
+          { id: 1, stake: 2000, autoBet: false, autoCollect: false, target: 3.5, state: "IDLE", placedStake: 0, collectedMult: 0, payout: 0, busy: false },
+          { id: 2, stake: 5000, autoBet: false, autoCollect: false, target: 5.0, state: "IDLE", placedStake: 0, collectedMult: 0, payout: 0, busy: false }
+        ]
+      };
+
+      if (!Number.isFinite(state.balance)) state.balance = 0;
+      if (!Number.isFinite(state.jackpot)) state.jackpot = 1482900;
+      localStorage.setItem(KEYS.clientSeed, state.clientSeed);
+
+      if (state.history.length === 0) {
+        const seedHistory = [2.45, 1.32, 11.80, 4.15, 1.09, 6.20, 2.88, 1.65, 14.30, 1.94];
+        state.history = seedHistory.map((cp, i) => ({
+          nonce: i + 1,
+          crashPoint: cp,
+          serverSeed: randomHex(16),
+          serverHash: randomHex(32),
+          clientSeed: state.clientSeed
+        }));
+        state.nonce = seedHistory.length + 1;
+      }
+
+      function persist() {
+        localStorage.setItem(KEYS.history, JSON.stringify(state.history.slice(0, 24)));
+        localStorage.setItem(KEYS.myBets, JSON.stringify(state.myBets.slice(0, 40)));
+        localStorage.setItem(KEYS.nonce, String(state.nonce));
+        localStorage.setItem(KEYS.jackpot, String(Math.round(state.jackpot)));
+      }
+
+      const fmtMoney = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
+
+      const canvas = document.getElementById("jetxCanvas");
+      const ctx = canvas.getContext("2d");
+      const centerHud = document.getElementById("centerHud");
+      const altitudeChip = document.getElementById("altitudeChip");
+      const flightNumLabel = document.getElementById("flightNumLabel");
+      const jackpotValEl = document.getElementById("jackpotValue");
+      const jackpotBanner = document.getElementById("jackpotBanner");
+      const walletBalEl = document.getElementById("walletBalance");
+      const historyStrip = document.getElementById("historyStrip");
+      const betDeck = document.getElementById("betDeck");
+      const leaderRows = document.getElementById("leaderRows");
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      function renderHud() {
+        walletBalEl.textContent = `${fmtMoney(state.balance)} ${state.currency}`;
+        jackpotValEl.textContent = `${fmtInt(state.jackpot)} ${state.currency}`;
+        flightNumLabel.textContent = String(state.nonce);
+      }
+
+      function renderSoundIcon() {
+        document.getElementById("soundToggleBtn").classList.toggle("active", audio.enabled);
+        document.getElementById("sndOn").style.display = audio.enabled ? "block" : "none";
+        document.getElementById("sndOff").style.display = audio.enabled ? "none" : "block";
+      }
+      renderSoundIcon();
+
+      document.getElementById("soundToggleBtn").addEventListener("click", () => {
+        audio.setEnabled(!audio.enabled);
+        if (audio.enabled) audio.playCountdownBeep(false);
+        renderSoundIcon();
+      });
+
+      document.getElementById("reloadWalletBtn").addEventListener("click", () => {
+        if (window.WinPariBridge) window.WinPariBridge.openDeposit();
+      });
+
+      if (window.WinPariBridge) {
+        window.WinPariBridge.onSync((s) => {
+          state.balance = Number(s.balance || 0);
+          state.currency = s.currency || "TZS";
+          if (s.minBet > 0) state.minBet = s.minBet;
+          if (s.maxBet > 0) state.maxBet = s.maxBet;
+          renderHud();
+          updateDeckButtons();
+        });
+      }
+
+      function renderHistory() {
+        historyStrip.innerHTML = "";
+        state.history.slice(0, 22).forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `badge ${item.crashPoint >= 10 ? "gold" : item.crashPoint >= 2 ? "cyan" : "red"}`;
+          btn.textContent = `${item.crashPoint.toFixed(2)}x`;
+          btn.addEventListener("click", () => openFairModal(item));
+          historyStrip.appendChild(btn);
+        });
+      }
+
+      function spawnBots() {
+        const count = 14 + Math.floor(Math.random() * 8);
+        state.bots = [...PILOTS].sort(() => Math.random() - 0.5).slice(0, count).map((name) => {
+          const stake = [500, 1000, 2000, 5000, 10000, 25000, 50000][Math.floor(Math.random() * 7)];
+          const target = Number((1.2 + Math.pow(Math.random(), 1.8) * 11.0).toFixed(2));
+          return { name, stake, target, collectedMult: null, payout: 0 };
+        });
+      }
+
+      function renderLeaderboard() {
+        const myActive = state.slots
+          .filter((s) => s.state === "ACTIVE" || s.state === "COLLECTED")
+          .map((s) => ({
+            name: `You (Slot ${s.id + 1})`,
+            stake: s.placedStake,
+            collectedMult: s.state === "COLLECTED" ? s.collectedMult : null,
+            payout: s.state === "COLLECTED" ? s.payout : 0
+          }));
+
+        let list = [];
+        if (state.feedTab === "live") list = [...myActive, ...state.bots];
+        else if (state.feedTab === "mine") list = state.myBets.map((b) => ({
+          name: `Flight #${b.nonce}`,
+          stake: b.stake,
+          collectedMult: b.collectedMult || null,
+          payout: b.payout
+        }));
+        else list = [...state.topDaily].sort((a, b) => (b.collectedMult || 0) - (a.collectedMult || 0)).slice(0, 25);
+
+        const pool = list.reduce((a, b) => a + (b.stake || 0), 0);
+        document.getElementById("leaderCount").textContent = `${list.length} ${state.feedTab === "top" ? "Top Highs" : "Tickets"}`;
+        document.getElementById("leaderPool").textContent = `Total: ${fmtInt(pool)} TZS`;
+
+        if (list.length === 0) {
+          leaderRows.innerHTML = `<div style="padding:26px 10px;text-align:center;color:var(--muted);font-size:12px;">No flights recorded yet.</div>`;
+          return;
+        }
+        leaderRows.innerHTML = list.map((r) => {
+          const ok = r.collectedMult && r.payout > 0;
+          return `
+            <div class="l-row ${ok ? "ejected" : ""}">
+              <span class="l-name">${r.name}</span>
+              <span class="l-badge">${ok ? `🪂 ${r.collectedMult.toFixed(2)}x` : `${fmtInt(r.stake)}`}</span>
+              <span class="l-payout">${ok ? `+${fmtInt(r.payout)} TZS` : `${fmtInt(r.stake)} TZS`}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.querySelectorAll(".leader-tab").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".leader-tab").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          state.feedTab = b.dataset.ltab;
+          renderLeaderboard();
+        });
+      });
+
+      // Build 3 Simultaneous Bet Deck Slots
+      function buildDeck() {
+        betDeck.innerHTML = "";
+        state.slots.forEach((slot) => {
+          const el = document.createElement("div");
+          el.className = "slot-card";
+          el.innerHTML = `
+            <div class="slot-top">
+              <span>THRUSTER SLOT #${slot.id + 1}</span>
+              <span style="color:var(--muted);">Max 1,000,000</span>
+            </div>
+            <div class="stake-row">
+              <input class="stake-field" id="jStake-${slot.id}" type="number" min="100" step="100" value="${slot.stake}" />
+              <button class="mini-mod" data-mod="half" data-slot="${slot.id}" type="button">½</button>
+              <button class="mini-mod" data-mod="dbl" data-slot="${slot.id}" type="button">2x</button>
+            </div>
+            <div class="preset-strip">
+              ${[500, 1000, 5000, 10000].map((v) => `<button class="preset-btn" data-val="${v}" type="button">${v >= 1000 ? `${v/1000}K` : v}</button>`).join("")}
+            </div>
+            <div class="auto-controls">
+              <label class="chk-lbl">
+                <input type="checkbox" id="jAutoBet-${slot.id}" ${slot.autoBet ? "checked" : ""} />
+                Auto-Bet
+              </label>
+              <label class="chk-lbl">
+                <input type="checkbox" id="jAutoCol-${slot.id}" ${slot.autoCollect ? "checked" : ""} />
+                Auto
+              </label>
+              <div class="collect-target">
+                <input type="number" id="jTarget-${slot.id}" min="1.10" step="0.1" value="${slot.target.toFixed(2)}" />
+                <span style="color:var(--cyan);font-weight:800;">x</span>
+              </div>
+            </div>
+            <button class="deck-btn place" id="jBtn-${slot.id}" type="button">
+              <span class="b-main">PLACE BET</span>
+              <span class="b-sub">${fmtInt(slot.stake)} TZS</span>
+            </button>
+          `;
+          betDeck.appendChild(el);
+
+          const sInput = el.querySelector(`#jStake-${slot.id}`);
+          sInput.addEventListener("change", () => {
+            slot.stake = Math.max(100, Math.min(1000000, Math.round(Number(sInput.value) || 1000)));
+            sInput.value = slot.stake;
+            updateDeckButtons();
+          });
+
+          el.querySelectorAll(".mini-mod").forEach((m) => {
+            m.addEventListener("click", () => {
+              if (slot.state !== "IDLE") return;
+              slot.stake = m.dataset.mod === "half"
+                ? Math.max(100, Math.round(slot.stake / 2))
+                : Math.min(1000000, slot.stake * 2);
+              sInput.value = slot.stake;
+              updateDeckButtons();
+            });
+          });
+
+          el.querySelectorAll(".preset-btn").forEach((p) => {
+            p.addEventListener("click", () => {
+              if (slot.state !== "IDLE") return;
+              slot.stake = Number(p.dataset.val);
+              sInput.value = slot.stake;
+              updateDeckButtons();
+            });
+          });
+
+          el.querySelector(`#jAutoBet-${slot.id}`).addEventListener("change", (e) => {
+            slot.autoBet = e.target.checked;
+            if (slot.autoBet && state.phase === "WAITING" && slot.state === "IDLE") {
+              placeSlotBet(slot, true);
+            }
+          });
+          el.querySelector(`#jAutoCol-${slot.id}`).addEventListener("change", (e) => {
+            slot.autoCollect = e.target.checked;
+          });
+          el.querySelector(`#jTarget-${slot.id}`).addEventListener("change", (e) => {
+            slot.target = Math.max(1.10, Number(e.target.value) || 2.0);
+            e.target.value = slot.target.toFixed(2);
+          });
+
+          el.querySelector(`#jBtn-${slot.id}`).addEventListener("click", () => {
+            if (slot.state === "QUEUED" || (slot.state === "ACTIVE" && state.phase === "WAITING")) {
+              cancelSlotBet(slot);
+            } else if (slot.state === "ACTIVE" && state.phase === "FLYING") {
+              collectSlot(slot);
+            } else {
+              placeSlotBet(slot, false);
+            }
+          });
+        });
+        updateDeckButtons();
+      }
+
+      async function placeSlotBet(slot, silent = false) {
+        if (slot.state !== "IDLE" || slot.busy) return false;
+        const bState = window.WinPariBridge ? window.WinPariBridge.getState() : { signedIn: false };
+        if (!bState.signedIn) {
+          if (!silent) showToast("Please log in to stake real funds.");
+          if (window.WinPariBridge) window.WinPariBridge.openLogin();
+          slot.autoBet = false;
+          const c = document.getElementById(`jAutoBet-${slot.id}`);
+          if (c) c.checked = false;
+          return false;
+        }
+        const amt = Math.max(state.minBet, Number(slot.stake) || 0);
+        if (amt > state.balance) {
+          if (!silent) showToast("Insufficient balance — tap + Deposit");
+          slot.autoBet = false;
+          const c = document.getElementById(`jAutoBet-${slot.id}`);
+          if (c) c.checked = false;
+          return false;
+        }
+        slot.busy = true;
+        updateDeckButtons();
+        try {
+          const res = window.WinPariBridge
+            ? await window.WinPariBridge.debit("cg-jetx", "JetX", amt)
+            : { ok: false, balance: state.balance, error: "Wallet unavailable" };
+          if (!res.ok) {
+            if (!silent && res.error) showToast(res.error);
+            slot.autoBet = false;
+            const c = document.getElementById(`jAutoBet-${slot.id}`);
+            if (c) c.checked = false;
+            return false;
+          }
+          state.balance = res.balance;
+          state.jackpot += amt * 0.015;
+          slot.placedStake = amt;
+          slot.collectedMult = 0;
+          slot.payout = 0;
+          slot.state = state.phase === "WAITING" ? "ACTIVE" : "QUEUED";
+          if (!silent) audio.playCountdownBeep(false);
+          persist();
+          renderHud();
+          updateDeckButtons();
+          renderLeaderboard();
+          return true;
+        } finally {
+          slot.busy = false;
+          updateDeckButtons();
+        }
+      }
+
+      async function cancelSlotBet(slot) {
+        if ((slot.state !== "QUEUED" && !(slot.state === "ACTIVE" && state.phase === "WAITING")) || slot.busy) return;
+        const amt = slot.placedStake;
+        slot.busy = true;
+        updateDeckButtons();
+        try {
+          if (window.WinPariBridge && amt > 0) {
+            const res = await window.WinPariBridge.refund("cg-jetx", "JetX", amt);
+            if (res.ok) state.balance = res.balance;
+          }
+          slot.placedStake = 0;
+          slot.state = "IDLE";
+          persist();
+          renderHud();
+          updateDeckButtons();
+          renderLeaderboard();
+        } finally {
+          slot.busy = false;
+          updateDeckButtons();
+        }
+      }
+
+      function spawnParachute(x, y, label) {
+        state.parachutes.push({
+          x, y,
+          vx: -22 + Math.random() * 18,
+          vy: 26 + Math.random() * 14,
+          life: 1.0,
+          label
+        });
+      }
+
+      function collectSlot(slot) {
+        if (state.phase !== "FLYING" || slot.state !== "ACTIVE") return;
+        const m = Number(state.mult.toFixed(2));
+        const payout = Number((slot.placedStake * m).toFixed(2));
+        const stakeVal = slot.placedStake;
+        slot.state = "COLLECTED";
+        slot.collectedMult = m;
+        slot.payout = payout;
+        state.balance += payout;
+        audio.playEjectCollect();
+
+        const pos = getJetPosition(performance.now());
+        spawnParachute(pos.x, pos.y, `${m.toFixed(2)}x`);
+
+        state.myBets.unshift({ nonce: state.nonce, stake: stakeVal, collectedMult: m, payout });
+        state.topDaily.push({ name: "You", stake: stakeVal, collectedMult: m, payout });
+        persist();
+        renderHud();
+        updateDeckButtons();
+        renderLeaderboard();
+        showToast(`Slot #${slot.id + 1} Ejected @ ${m.toFixed(2)}x (+${fmtMoney(payout)} ${state.currency})`);
+        if (window.WinPariBridge) {
+          window.WinPariBridge.settle("cg-jetx", "JetX", stakeVal, payout, "win", `JetX @${m.toFixed(2)}x`).then((res) => {
+            if (res.ok) {
+              state.balance = res.balance;
+              renderHud();
+            }
+          });
+        }
+      }
+
+      function updateDeckButtons() {
+        state.slots.forEach((slot) => {
+          const btn = document.getElementById(`jBtn-${slot.id}`);
+          const inp = document.getElementById(`jStake-${slot.id}`);
+          if (!btn || !inp) return;
+          inp.disabled = slot.state !== "IDLE" || slot.busy;
+          btn.disabled = slot.busy;
+          btn.className = "deck-btn";
+          if (slot.state === "QUEUED" || (slot.state === "ACTIVE" && state.phase === "WAITING")) {
+            btn.classList.add("cancel");
+            btn.innerHTML = `<span class="b-main">CANCEL</span><span class="b-sub">${fmtInt(slot.placedStake)} ${state.currency}</span>`;
+          } else if (slot.state === "ACTIVE" && state.phase === "FLYING") {
+            btn.classList.add("collect");
+            btn.innerHTML = `<span class="b-main">COLLECT</span><span class="b-sub">${fmtMoney(slot.placedStake * state.mult)} ${state.currency}</span>`;
+          } else {
+            btn.classList.add("place");
+            const sub = state.phase === "WAITING" ? `${fmtInt(slot.stake)} ${state.currency}` : `NEXT · ${fmtInt(slot.stake)}`;
+            btn.innerHTML = `<span class="b-main">${slot.state === "COLLECTED" ? "BET NEXT" : "PLACE BET"}</span><span class="b-sub">${sub}</span>`;
+          }
+        });
+      }
+
+      // Game Loop
+      let waitingPending = false;
+      async function startWaiting() {
+        if (waitingPending) return;
+        waitingPending = true;
+        try {
+          const seed = randomHex(32);
+          const hash = await sha256Hex(seed);
+          const res = await computeCrashPoint(seed, state.clientSeed, state.nonce);
+
+          state.serverSeed = seed;
+          state.serverHash = hash;
+          state.crashPoint = res.crashPoint;
+          state.phase = "WAITING";
+          state.phaseStart = performance.now();
+          state.lastBeepSec = 99;
+          state.mult = 1.0;
+          state.jackpotWonThisRound = false;
+          state.particles = [];
+          state.shockwave = null;
+          jackpotBanner.classList.remove("show");
+
+          document.getElementById("preRoundHash").textContent = state.serverHash;
+          spawnBots();
+
+          state.slots.forEach((slot) => {
+            if (slot.state === "QUEUED") {
+              slot.state = "ACTIVE";
+            } else {
+              slot.state = "IDLE";
+              slot.placedStake = 0;
+              slot.collectedMult = 0;
+              slot.payout = 0;
+              if (slot.autoBet) placeSlotBet(slot, true);
+            }
+          });
+
+          renderHud();
+          updateDeckButtons();
+          renderLeaderboard();
+        } finally {
+          waitingPending = false;
+        }
+      }
+
+      function startFlying(nowMs) {
+        state.phase = "FLYING";
+        state.phaseStart = typeof nowMs === "number" ? nowMs : performance.now();
+        state.mult = 1.0;
+        audio.playCountdownBeep(true);
+        audio.startLaunchTurbine();
+        updateDeckButtons();
+      }
+
+      function triggerExplosion() {
+        const pos = getJetPosition(performance.now());
+        state.shockwave = { x: pos.x, y: pos.y, r: 8, alpha: 1.0 };
+        for (let i = 0; i < 42; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 210;
+          state.particles.push({
+            x: pos.x,
+            y: pos.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            color: ["#facc15", "#f97316", "#ef4444", "#06b6d4"][i % 4],
+            size: 2.5 + Math.random() * 4.5
+          });
+        }
+      }
+
+      function startCrashed(nowMs) {
+        state.phase = "CRASHED";
+        state.phaseStart = typeof nowMs === "number" ? nowMs : performance.now();
+        state.mult = state.crashPoint;
+        triggerExplosion();
+        audio.playExplosion();
+
+        state.slots.forEach((slot) => {
+          if (slot.state === "ACTIVE") {
+            const lostStake = slot.placedStake;
+            state.myBets.unshift({ nonce: state.nonce, stake: lostStake, collectedMult: 0, payout: 0 });
+            slot.state = "IDLE";
+            slot.placedStake = 0;
+            if (window.WinPariBridge && lostStake > 0) {
+              window.WinPariBridge.settle("cg-jetx", "JetX", lostStake, 0, "loss", `JetX Crashed @${state.crashPoint.toFixed(2)}x`);
+            }
+          }
+        });
+
+        state.history.unshift({
+          nonce: state.nonce,
+          crashPoint: state.crashPoint,
+          serverSeed: state.serverSeed,
+          serverHash: state.serverHash,
+          clientSeed: state.clientSeed
+        });
+        state.history = state.history.slice(0, 24);
+        state.nonce += 1;
+
+        persist();
+        renderHud();
+        renderHistory();
+        renderPastRounds();
+        updateDeckButtons();
+        renderLeaderboard();
+      }
+
+      // Canvas Rendering
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function getJetPosition(nowMs) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (state.phase === "WAITING") {
+          return { x: w * 0.16, y: h * 0.80, angle: -0.05, norm: 0 };
+        }
+        const elapsed = state.phase === "FLYING"
+          ? Math.max(0, (nowMs - state.phaseStart) / 1000)
+          : Math.max(0, Math.log(Math.max(1.01, state.crashPoint)) / 0.062);
+        const norm = Math.max(0, Math.min(1, 1 - Math.exp(-elapsed * 0.22)));
+        const hover = state.phase === "FLYING" ? Math.sin(nowMs / 280) * 5 * norm : 0;
+        const x = w * (0.16 + norm * 0.68);
+        const y = h * (0.80 - Math.pow(norm, 0.85) * 0.62) + hover;
+        return { x, y, angle: -0.38 - norm * 0.15, norm };
+      }
+
+      function drawSky(w, h, mult, nowSec) {
+        // Sky transitions: cosmic navy -> upper-atmosphere violet -> deep starry outer space
+        const altRatio = Math.min(1, Math.log(Math.max(1, mult)) / Math.log(18));
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        if (altRatio < 0.45) {
+          grad.addColorStop(0, "#0b1437");
+          grad.addColorStop(0.55, "#151942");
+          grad.addColorStop(1, "#070b19");
+        } else {
+          grad.addColorStop(0, "#02030a");
+          grad.addColorStop(0.5, "#1b103f");
+          grad.addColorStop(1, "#070b19");
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Twinkling space stars (stronger at altitude)
+        const starAlphaBoost = 0.25 + altRatio * 0.75;
+        state.stars.forEach((s, idx) => {
+          const driftX = ((s.x - nowSec * 0.015 * (1 + altRatio * 2)) % 1 + 1) % 1;
+          const twinkle = 0.65 + Math.sin(nowSec * 3 + idx) * 0.35;
+          ctx.fillStyle = `rgba(255,255,255,${s.a * starAlphaBoost * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(driftX * w, s.y * h * 0.88, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Passing Ringed Planet & Satellite at higher altitude
+        if (altRatio > 0.2) {
+          const px = ((w * 0.82 - nowSec * 14) % (w + 180) + (w + 180)) % (w + 180) - 90;
+          const py = h * 0.24;
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.85, (altRatio - 0.2) * 1.4);
+          ctx.fillStyle = "#6d28d9";
+          ctx.beginPath();
+          ctx.arc(px, py, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(6, 182, 212, 0.75)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(px, py, 36, 9, -0.28, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Parallax clouds on ascent
+        const cloudOpacity = Math.max(0, 0.28 * (1 - altRatio * 1.35));
+        if (cloudOpacity > 0.02) {
+          ctx.fillStyle = `rgba(148, 163, 184, ${cloudOpacity})`;
+          for (let i = 0; i < 4; i++) {
+            const cx = ((w * (0.2 + i * 0.28) - nowSec * (28 + i * 9)) % (w + 160) + (w + 160)) % (w + 160) - 80;
+            const cy = h * (0.58 + (i % 2) * 0.14);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 48, 14, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + 22, cy - 8, 28, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawRunway(w, h, nowSec, slideRatio) {
+        const offsetX = slideRatio * w * 0.9;
+        ctx.save();
+        ctx.translate(-offsetX, 0);
+
+        const groundY = h * 0.85;
+        ctx.fillStyle = "#0b1120";
+        ctx.fillRect(0, groundY, w * 1.2, h - groundY);
+
+        // Glowing launch strip lights
+        for (let i = 0; i < 12; i++) {
+          const lx = 24 + i * (w * 0.08);
+          ctx.fillStyle = i % 2 === 0 ? "#06b6d4" : "#facc15";
+          ctx.fillRect(lx, groundY + 6, 16, 3);
+        }
+
+        // Launch gantry tower & boarding passengers during waiting
+        if (state.phase === "WAITING") {
+          ctx.strokeStyle = "rgba(6, 182, 212, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(w * 0.06, groundY - 62, 18, 62);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.06 + 18, groundY - 40);
+          ctx.lineTo(w * 0.14, groundY - 20);
+          ctx.stroke();
+
+          // Tiny animated boarding passengers walking towards jet
+          for (let p = 0; p < 3; p++) {
+            const prog = ((nowSec * 0.45 + p * 0.33) % 1);
+            const px = w * 0.05 + prog * (w * 0.09);
+            const py = groundY - 3 - Math.abs(Math.sin(nowSec * 12 + p)) * 3;
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.arc(px, py - 8, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(px - 1.5, py - 5.5, 3, 5.5);
+          }
+
+          // Venting steam puffs under thrusters
+          for (let s = 0; s < 4; s++) {
+            const puffT = ((nowSec * 1.4 + s * 0.25) % 1);
+            ctx.fillStyle = `rgba(226, 232, 240, ${(1 - puffT) * 0.35})`;
+            ctx.beginPath();
+            ctx.arc(w * 0.13 - puffT * 28, groundY - 4 - puffT * 10, 4 + puffT * 9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawSpaceJet(x, y, angle, nowSec) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        if (state.phase === "FLYING") {
+          const fLen = 26 + Math.sin(nowSec * 45) * 8;
+          const outerFlame = ctx.createLinearGradient(-18 - fLen, 0, -14, 0);
+          outerFlame.addColorStop(0, "rgba(249, 115, 22, 0)");
+          outerFlame.addColorStop(0.55, "rgba(249, 115, 22, 0.85)");
+          outerFlame.addColorStop(1, "#06b6d4");
+          ctx.fillStyle = outerFlame;
+          ctx.beginPath();
+          ctx.moveTo(-14, -6);
+          ctx.lineTo(-18 - fLen, 0);
+          ctx.lineTo(-14, 6);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Wings
+        ctx.fillStyle = "#0891b2";
+        ctx.beginPath();
+        ctx.moveTo(-8, -3);
+        ctx.lineTo(-22, -16);
+        ctx.lineTo(2, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-8, 3);
+        ctx.lineTo(-22, 16);
+        ctx.lineTo(2, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Supersonic Fuselage
+        const hull = ctx.createLinearGradient(-20, -8, 28, 8);
+        hull.addColorStop(0, "#1e293b");
+        hull.addColorStop(0.55, "#e2e8f0");
+        hull.addColorStop(1, "#06b6d4");
+        ctx.fillStyle = hull;
+        ctx.beginPath();
+        ctx.moveTo(-18, -5);
+        ctx.lineTo(14, -6);
+        ctx.lineTo(30, 0);
+        ctx.lineTo(14, 6);
+        ctx.lineTo(-18, 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Neon Canopy
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.ellipse(9, -2.5, 6, 2.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      let lastCenterKey = "";
+      function renderCenterHud(nowMs) {
+        if (state.phase === "WAITING") {
+          const rem = Math.max(0, WAITING_MS - (nowMs - state.phaseStart));
+          const sec = Math.ceil(rem / 1000);
+          if (sec <= 3 && sec !== state.lastBeepSec && rem > 120) {
+            state.lastBeepSec = sec;
+            audio.playCountdownBeep(false);
+          }
+          const pct = (rem / WAITING_MS) * 100;
+          if (lastCenterKey !== "WAITING") {
+            lastCenterKey = "WAITING";
+            centerHud.innerHTML = `
+              <div class="countdown-wrap">
+                <div class="status-sub">PREPARING LAUNCH</div>
+                <div class="countdown-num" id="jxSec">${(rem / 1000).toFixed(1)}s</div>
+                <div class="bar-track"><div class="bar-fill" id="jxBar"></div></div>
+              </div>
+            `;
+          } else {
+            const s = document.getElementById("jxSec");
+            const b = document.getElementById("jxBar");
+            if (s) s.textContent = `${(rem / 1000).toFixed(1)}s`;
+            if (b) b.style.width = `${pct}%`;
+          }
+          altitudeChip.textContent = "ALTITUDE: LAUNCHPAD";
+        } else if (state.phase === "FLYING") {
+          const mStr = `${state.mult.toFixed(2)}x`;
+          const layer = state.mult >= 10 ? "DEEP SPACE 10x+" : state.mult >= 3 ? "STRATOSPHERE" : "TROPOSPHERE";
+          altitudeChip.textContent = `ALTITUDE: ${layer}`;
+          if (lastCenterKey !== "FLYING") {
+            lastCenterKey = "FLYING";
+            centerHud.innerHTML = `
+              <div class="big-mult" id="jxMult">${mStr}</div>
+              <div class="status-sub" id="jxSub">ASCENDING</div>
+            `;
+          } else {
+            const el = document.getElementById("jxMult");
+            if (el) el.textContent = mStr;
+          }
+        } else {
+          altitudeChip.textContent = "ALTITUDE: SIGNAL LOST";
+          const k = `CRASH-${state.crashPoint}`;
+          if (lastCenterKey !== k) {
+            lastCenterKey = k;
+            centerHud.innerHTML = `
+              <div class="big-mult exploded">${state.crashPoint.toFixed(2)}x</div>
+              <div class="status-sub exploded">JET EXPLODED!</div>
+            `;
+          }
+        }
+      }
+
+      let lastFrameTime = performance.now();
+      function frame(nowMs) {
+        try {
+          const dt = Math.max(0, Math.min(0.05, (nowMs - lastFrameTime) / 1000));
+          lastFrameTime = nowMs;
+          const nowSec = nowMs / 1000;
+
+          if (state.phase === "WAITING") {
+            if (nowMs - state.phaseStart >= WAITING_MS) startFlying(nowMs);
+          } else if (state.phase === "FLYING") {
+            const elapsed = Math.max(0, (nowMs - state.phaseStart) / 1000);
+            const m = Math.max(1.0, Math.exp(0.062 * elapsed));
+            if (m >= state.crashPoint) {
+              startCrashed(nowMs);
+            } else {
+              state.mult = m;
+              audio.updateTurbine(m);
+
+              // Auto-collect slots
+              state.slots.forEach((slot) => {
+                if (slot.state === "ACTIVE" && slot.autoCollect && m >= slot.target) {
+                  collectSlot(slot);
+                }
+              });
+
+              // Bot ejections
+              let botUpdated = false;
+              const pos = getJetPosition(nowMs);
+              state.bots.forEach((b) => {
+                if (!b.collectedMult && m >= b.target) {
+                  b.collectedMult = b.target;
+                  b.payout = Number((b.stake * b.target).toFixed(2));
+                  state.topDaily.push({ name: b.name, stake: b.stake, collectedMult: b.target, payout: b.payout });
+                  spawnParachute(pos.x, pos.y, `${b.target.toFixed(2)}x`);
+                  botUpdated = true;
+                }
+              });
+              if (botUpdated) renderLeaderboard();
+
+              // Random Galaxy Jackpot trigger above 10x
+              if (!state.jackpotWonThisRound && m >= 10.0 && Math.random() < 0.008) {
+                state.jackpotWonThisRound = true;
+                const winShare = Math.round(state.jackpot * 0.25);
+                state.jackpot = Math.max(500000, state.jackpot - winShare);
+                const anyActive = state.slots.some((s) => s.state === "ACTIVE" || s.state === "COLLECTED");
+                if (anyActive && window.WinPariBridge) {
+                  window.WinPariBridge.settle("cg-jetx", "JetX", 0, winShare, "win", "JetX Galaxy Jackpot").then((res) => {
+                    if (res.ok) {
+                      state.balance = res.balance;
+                      renderHud();
+                    }
+                  });
+                  audio.playEjectCollect();
+                  jackpotBanner.textContent = `GALAXY JACKPOT TRIGGERED! +${fmtInt(winShare)} ${state.currency}!`;
+                } else {
+                  jackpotBanner.textContent = `GALAXY JACKPOT HIT (${fmtInt(winShare)} ${state.currency})!`;
+                }
+                jackpotBanner.classList.add("show");
+              }
+              updateDeckButtons();
+            }
+          } else if (state.phase === "CRASHED") {
+            if (nowMs - state.phaseStart >= CRASHED_MS && !waitingPending) startWaiting().catch(() => {});
+          }
+
+          // Draw Canvas
+          const w = canvas.clientWidth;
+          const h = canvas.clientHeight;
+          drawSky(w, h, state.mult, nowSec);
+
+          const pos = getJetPosition(nowMs);
+          drawRunway(w, h, nowSec, state.phase === "WAITING" ? 0 : Math.min(1.3, pos.norm * 1.4));
+
+          // Exhaust trail curve
+          if (state.phase === "FLYING") {
+            ctx.beginPath();
+            ctx.moveTo(w * 0.16, h * 0.80);
+            ctx.quadraticCurveTo(w * (0.16 + pos.norm * 0.35), h * 0.78, pos.x, pos.y);
+            ctx.strokeStyle = "rgba(6, 182, 212, 0.85)";
+            ctx.lineWidth = 3.5;
+            ctx.shadowColor = "#06b6d4";
+            ctx.shadowBlur = 12;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          }
+
+          if (state.phase !== "CRASHED") {
+            drawSpaceJet(pos.x, pos.y, pos.angle, nowSec);
+          }
+
+          // Animated Parachutes
+          state.parachutes = state.parachutes.filter((p) => p.life > 0);
+          state.parachutes.forEach((p) => {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt * 0.32;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = "#22c55e";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - 10, 10, Math.PI, 0);
+            ctx.fill();
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(p.x - 9, p.y - 10);
+            ctx.lineTo(p.x, p.y + 4);
+            ctx.moveTo(p.x + 9, p.y - 10);
+            ctx.lineTo(p.x, p.y + 4);
+            ctx.stroke();
+            ctx.fillStyle = "#facc15";
+            ctx.fillRect(p.x - 2, p.y + 3, 4, 6);
+            ctx.font = "800 10px sans-serif";
+            ctx.fillStyle = "#4ade80";
+            ctx.fillText(p.label, p.x - 14, p.y - 24);
+            ctx.restore();
+          });
+
+          // Explosion Shockwave + Particles
+          if (state.shockwave) {
+            state.shockwave.r += dt * 320;
+            state.shockwave.alpha -= dt * 1.4;
+            if (state.shockwave.alpha <= 0) state.shockwave = null;
+            else {
+              ctx.save();
+              ctx.strokeStyle = `rgba(250, 204, 21, ${state.shockwave.alpha})`;
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.arc(state.shockwave.x, state.shockwave.y, state.shockwave.r, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          state.particles = state.particles.filter((pt) => pt.life > 0);
+          state.particles.forEach((pt) => {
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vy += 120 * dt;
+            pt.life -= dt * 0.9;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          renderCenterHud(nowMs);
+        } catch (err) {
+          console.error("JetX frame error:", err);
+        } finally {
+          requestAnimationFrame(frame);
+        }
+      }
+
+      // Provably Fair Modal
+      const fairModal = document.getElementById("fairModal");
+      function renderPastRounds() {
+        const box = document.getElementById("pastRoundsList");
+        box.innerHTML = state.history.slice(0, 12).map((h, idx) => `
+          <div data-idx="${idx}" style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:8px;background:#070b19;border:1px solid var(--border);cursor:pointer;font-size:12px;">
+            <span>Flight #${h.nonce}</span>
+            <strong style="color:${h.crashPoint >= 2 ? "#06b6d4" : "#f87171"}">${h.crashPoint.toFixed(2)}x</strong>
+            <span style="color:var(--muted);font-family:monospace;">${h.serverSeed.slice(0, 12)}…</span>
+          </div>
+        `).join("");
+        box.querySelectorAll("[data-idx]").forEach((el) => {
+          el.addEventListener("click", () => loadVerifyFields(state.history[Number(el.dataset.idx)]));
+        });
+      }
+
+      function loadVerifyFields(item) {
+        if (!item) return;
+        document.getElementById("vServerSeed").value = item.serverSeed;
+        document.getElementById("vClientSeed").value = item.clientSeed;
+        document.getElementById("vNonce").value = item.nonce;
+        document.getElementById("verifyOut").classList.remove("visible");
+      }
+
+      function openFairModal(item = null) {
+        document.getElementById("preRoundHash").textContent = state.serverHash;
+        document.getElementById("clientSeedInput").value = state.clientSeed;
+        renderPastRounds();
+        loadVerifyFields(item || state.history[0]);
+        fairModal.classList.add("open");
+      }
+
+      document.getElementById("fairAuditBtn").addEventListener("click", () => openFairModal(null));
+      document.getElementById("closeFairBtn").addEventListener("click", () => fairModal.classList.remove("open"));
+      fairModal.addEventListener("click", (e) => { if (e.target === fairModal) fairModal.classList.remove("open"); });
+
+      document.getElementById("saveSeedBtn").addEventListener("click", () => {
+        const v = document.getElementById("clientSeedInput").value.trim();
+        if (!v) return;
+        state.clientSeed = v;
+        localStorage.setItem(KEYS.clientSeed, v);
+        showToast("Client seed saved!");
+      });
+
+      document.getElementById("verifyBtn").addEventListener("click", async () => {
+        const s = document.getElementById("vServerSeed").value.trim();
+        const c = document.getElementById("vClientSeed").value.trim();
+        const n = Number(document.getElementById("vNonce").value) || 1;
+        if (!s || !c) return showToast("Enter Server Seed & Client Seed");
+        const sha = await sha256Hex(s);
+        const { crashPoint, hmacHex } = await computeCrashPoint(s, c, n);
+        const out = document.getElementById("verifyOut");
+        out.innerHTML = `
+          <div><strong>SHA-256:</strong> ${sha}</div>
+          <div><strong>HMAC-SHA256:</strong> ${hmacHex}</div>
+          <div style="margin-top:4px;color:#4ade80;"><strong>Verified Multiplier:</strong> ${crashPoint.toFixed(2)}x</div>
+        `;
+        out.classList.add("visible");
+      });
+
+      buildDeck();
+      renderHud();
+      renderHistory();
+      startWaiting()
+        .catch(() => {})
+        .finally(() => {
+          requestAnimationFrame(frame);
+        });
+    })();
+  </script>
+</body>
+</html>
